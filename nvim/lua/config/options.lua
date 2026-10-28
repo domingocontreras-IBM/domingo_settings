@@ -57,10 +57,19 @@ o.swapfile = false
 o.undofile = true
 o.autoread = true
 
--- Terraform: Neovim maps *.tf to TinyFugue by default
+-- Terraform: Neovim maps *.tf to TinyFugue by default.
+-- Compose files get the compound filetype the compose language server expects.
 vim.filetype.add({
   extension = { tf = "terraform", tfvars = "terraform-vars", hcl = "hcl" },
-  filename = { [".terraformrc"] = "hcl", ["terraform.rc"] = "hcl" },
+  filename = {
+    [".terraformrc"] = "hcl",
+    ["terraform.rc"] = "hcl",
+    ["compose.yaml"] = "yaml.docker-compose",
+    ["compose.yml"] = "yaml.docker-compose",
+    ["docker-compose.yaml"] = "yaml.docker-compose",
+    ["docker-compose.yml"] = "yaml.docker-compose",
+  },
+  pattern = { ["docker%-compose%..*%.ya?ml"] = "yaml.docker-compose" },
 })
 
 -- Experimental 0.12 message/cmdline UI: removes most "Press ENTER" prompts

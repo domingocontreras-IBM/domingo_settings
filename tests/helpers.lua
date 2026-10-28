@@ -3,7 +3,7 @@ local H = {}
 
 H.repo = vim.fn.getcwd()
 H.init = H.repo .. "/nvim/init.lua"
-H.tmp = vim.env.NVIM_V2_TEST_TMP or vim.fn.tempname()
+H.tmp = vim.uv.fs_realpath(vim.env.NVIM_V2_TEST_TMP or vim.fn.tempname()) or vim.env.NVIM_V2_TEST_TMP
 H.expect = MiniTest.expect
 H.eq = MiniTest.expect.equality
 H.neq = MiniTest.expect.no_equality
@@ -52,13 +52,22 @@ function H.new_child()
   return child
 end
 
---- Wait (inside the child) until a Lua expression is truthy. Fails the test on timeout.
+--- Wait until a Lua expression (evaluated in the child) is truthy. Fails the
+--- test on timeout. Polls from the runner side with short RPC calls, so it
+--- never nests a vim.wait() inside something the child is already waiting on
+--- (e.g. synchronous formatting).
 function H.wait(child, expr, timeout)
   timeout = timeout or 5000
-  local ok = child.lua(
-    string.format("return vim.wait(%d, function() return (%s) and true or false end, 20)", timeout, expr)
-  )
-  if not ok then error(string.format("Timed out after %dms waiting for: %s", timeout, expr), 2) end
+  local check = "return (" .. expr .. ") and true or false"
+  local deadline = vim.uv.now() + timeout
+  while true do
+    if child.lua(check) then return end
+    if vim.uv.now() > deadline then
+      error(string.format("Timed out after %dms waiting for: %s", timeout, expr), 2)
+    end
+    vim.uv.sleep(25)
+    vim.uv.update_time()
+  end
 end
 
 --- Notifications at WARN level or above recorded since startup.
@@ -120,6 +129,15 @@ function H.new_set(child, setup_opts, extra)
       post_once = child.stop,
     },
   }, extra or {}))
+end
+
+--- Press <leader>cf and wait until the buffer equals the expected file.
+--- (The first press also lazy-loads conform, so the result can arrive a moment later.)
+function H.format_and_expect(child, expected_path)
+  local expected = vim.fn.readfile(expected_path)
+  child.type_keys(" cf")
+  local ok = pcall(H.wait, child, "vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), " .. vim.inspect(expected) .. ")", 10000)
+  if not ok then H.eq(child.api.nvim_buf_get_lines(0, 0, -1, false), expected) end
 end
 
 return H

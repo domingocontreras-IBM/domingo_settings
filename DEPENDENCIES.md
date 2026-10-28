@@ -14,4 +14,12 @@ brew install neovim tmux fzf ripgrep gh node git
 - `node`: runtime that several Mason servers need (prettier, yaml/json/bash/docker servers)
 - `git`: plugin installs, gitsigns, codediff
 
+Optional:
+
+- `terraform` (`brew install hashicorp/tap/terraform`): `<leader>cf` on `.tf` files runs `terraform fmt`. Already installed on this machine.
+
 Also needed: Xcode Command Line Tools (`xcode-select --install`), which provide the C compiler that tree-sitter parsers are built with.
+
+## Machine-specific note
+
+`~/.pip/pip.conf` on this machine sets `use-deprecated = legacy-certs`, which older pip versions reject. Mason's basedpyright install uses an older pip, so the config ignores `pip.conf` while Mason installs run (`nvim/lua/config/mason_pip.lua`). Nothing outside Mason is affected.
