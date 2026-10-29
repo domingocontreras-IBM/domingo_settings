@@ -22,3 +22,6 @@ vim.api.nvim_create_autocmd("VimResized", {
   group = group,
   command = "tabdo wincmd =",
 })
+
+-- Reload files changed outside nvim (Kiro, git) without prompting
+require("config.autoreload").setup()

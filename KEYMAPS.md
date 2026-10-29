@@ -117,6 +117,21 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 |---|---|---|
 | `<leader>tn` | n | Toggle relative line numbers |
 | `<leader>tc` | n | Toggle CSV table view |
+| `<leader>ta` | n | Toggle autosave |
+
+## Saving and reloading
+
+- **Autosave** writes 1 second after you stop typing (also in insert mode), and right away when you switch tabs or leave nvim. It never formats; use `<leader>cf` for that.
+- **Files changed outside nvim** (by Kiro, git, the shell) reload on their own within about a second, even if nvim isn't focused. No prompt.
+- If a file changes on disk while you have unsaved edits, the disk version wins and your edits stay in undo history: press `u` to get them back.
+
+## Opening files: `nv`
+
+`nv` works like `nvim`, but keeps one nvim per tmux session:
+
+- `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running.
+- `nv path/to/file` opens the file in that nvim and jumps to its pane, from any pane or window in the session.
+- Outside tmux, `nv` is plain `nvim`.
 
 ## Code
 
