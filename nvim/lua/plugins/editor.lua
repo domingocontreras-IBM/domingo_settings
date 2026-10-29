@@ -1,4 +1,19 @@
 return {
+  -- Ctrl-h/j/k/l move between nvim splits and tmux panes (the tmux side is
+  -- in tmux/.tmux.conf). Outside tmux they just move between splits.
+  {
+    "christoomey/vim-tmux-navigator",
+    lazy = false,
+    init = function() vim.g.tmux_navigator_no_mappings = 1 end,
+    config = function()
+      local map = vim.keymap.set
+      map("n", "<C-h>", "<cmd>TmuxNavigateLeft<cr>", { desc = "Move to split/pane on the left" })
+      map("n", "<C-j>", "<cmd>TmuxNavigateDown<cr>", { desc = "Move to split/pane below" })
+      map("n", "<C-k>", "<cmd>TmuxNavigateUp<cr>", { desc = "Move to split/pane above" })
+      map("n", "<C-l>", "<cmd>TmuxNavigateRight<cr>", { desc = "Move to split/pane on the right" })
+    end,
+  },
+
   -- Auto-close brackets and quotes
   {
     "windwp/nvim-autopairs",

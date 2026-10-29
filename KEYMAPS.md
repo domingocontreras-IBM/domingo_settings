@@ -156,6 +156,46 @@ Code navigation lives under `<leader>g`. Code actions live under `<leader>c`.
 - For Python, `<leader>cf` runs the project's ruff: safe fixes, then import sorting, then formatting, all following `pyproject.toml`.
 - Spelling: on a flagged word, `<leader>ca` offers fixes and "Add to dictionary". Both add options write to the global list in `codebook/codebook.toml`.
 
+## Windows and panes
+
+These move between nvim splits and tmux panes the same way.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<C-h>` | n | Move to split/pane on the left |
+| `<C-j>` | n | Move to split/pane below |
+| `<C-k>` | n | Move to split/pane above |
+| `<C-l>` | n | Move to split/pane on the right |
+
+## tmux (prefix is Ctrl-s)
+
+Press `Ctrl-s`, let go, then the key.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `\|` | prefix | Split left/right (current folder) |
+| `-` | prefix | Split top/bottom (current folder) |
+| `c` | prefix | New window (current folder) |
+| `1`-`9` | prefix | Go to window 1-9 |
+| `z` | prefix | Zoom / unzoom the current pane |
+| `x` | prefix | Close the current pane |
+| `[` | prefix | Copy mode (scroll and select) |
+| `r` | prefix | Reload tmux config |
+| `d` | prefix | Detach (`tmux attach` to come back) |
+
+In copy mode (`Ctrl-s [`, or scroll up with the mouse):
+
+| Keys | Mode | Action |
+|---|---|---|
+| `v` | copy | Start selecting |
+| `C-v` | copy | Switch to block selection |
+| `y` | copy | Copy to the macOS clipboard |
+| `/` | copy | Search down (`?` up, `n` next) |
+| `Escape` | copy | Leave copy mode |
+
+- Mouse: dragging selects within one pane and copies when you let go. Hold `Option` while dragging to use iTerm's own selection, which can cross panes.
+- Copying from Kiro's chat: use the mouse drag, or `Ctrl-s [`, then `v`, move, `y`.
+
 ## Built-in keys worth knowing
 
 These come with Neovim; nothing in the config defines them.

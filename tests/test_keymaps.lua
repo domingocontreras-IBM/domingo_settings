@@ -14,8 +14,9 @@ local function parse_doc()
     local heading = line:match("^##+%s+(.+)")
     if heading then section = heading end
     local keys, modes, action = line:match("^|%s*`(.-)`%s*|%s*([%a%s]-)%s*|%s*(.-)%s*|$")
-    local global = not section:find("inside") and not section:find("^Built%-in")
-    if keys and global then
+    local global = not section:find("inside") and not section:find("^Built%-in") and not section:find("^tmux")
+    -- rows whose mode isn't an nvim mode (tmux "prefix"/"copy") are checked in test_tmux.lua
+    if keys and global and not modes:find("prefix") and not modes:find("copy") then
       for mode in modes:gmatch("%a") do
         table.insert(rows, { keys = keys, mode = mode, action = action, section = section })
       end
