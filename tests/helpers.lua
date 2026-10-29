@@ -157,6 +157,13 @@ function H.format_and_expect(child, expected_path)
   if not ok then H.eq(child.api.nvim_buf_get_lines(0, 0, -1, false), expected) end
 end
 
+--- Press keys like a user would (mappings apply). Unlike child.type_keys, this
+--- does not fail on messages hidden with `silent!` inside plugins (gitsigns
+--- runs `silent! foldopen!`, which sets v:errmsg without showing anything).
+function H.press(child, keys)
+  child.lua("vim.api.nvim_feedkeys(vim.keycode(...), 'mx', false)", { keys })
+end
+
 --- Drive an open fzf picker: wait until it has loaded `ready_text`, type
 --- `query`, wait until the match count drops to `n` matches, then press <CR>.
 --- Waiting at each step avoids losing keys typed before fzf is reading input.

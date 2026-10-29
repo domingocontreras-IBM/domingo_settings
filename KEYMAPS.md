@@ -83,6 +83,34 @@ Tabs are open files (buffers). Click a tab to switch to it; click its `×` to cl
 | `<leader>bl` | n | Move tab right |
 | `<leader>bv` | n | Move tab to a split on the right |
 
+## Git
+
+The gutter shows a solid green bar for added lines, a dashed blue bar for changed lines and a red mark where lines were deleted. Blame for the cursor line appears at the end of the line, like "Jane Doe, 3 days ago • Fix parser" (or "Not Committed Yet").
+
+| Keys | Mode | Action |
+|---|---|---|
+| `]h` | n | Next change |
+| `[h` | n | Previous change |
+| `<leader>hc` | n | Changed files |
+| `<leader>hd` | n | Review changes (diff view) |
+| `<leader>hD` | n | Diff against a branch or commit |
+| `<leader>hf` | n | File history |
+| `<leader>hp` | n | Preview change |
+| `<leader>hr` | n | Undo change (reset hunk) |
+| `<leader>hb` | n | Toggle inline blame |
+| `<leader>hB` | n | Blame popup (full commit) |
+| `<leader>ho` | n | GitHub PRs |
+| `<leader>hO` | n | Review the checked-out PR |
+
+- `]h`/`[h` move between changed blocks in the current file.
+- In the diff view (`<leader>hd`), the left panel lists changed files and updates live while Kiro edits files. Inside the diff view:
+  - `]c` / `[c`: next / previous change; `]f` / `[f`: next / previous file
+  - `<leader>n`: show / hide the changed-files panel
+  - `<leader>hs` / `<leader>hu`: stage / unstage the change under the cursor; `<leader>hr` discards it
+  - `t`: switch side-by-side / inline; `gc`: fold unchanged code
+  - `g?`: all diff-view keys; `q`: close
+- `:CodeDiff pr 123` opens a PR in the diff view. `:Octo pr list` / `<leader>ho` is for reading and writing GitHub review comments.
+
 ## Toggles
 
 | Keys | Mode | Action |

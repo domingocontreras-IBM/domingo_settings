@@ -21,3 +21,6 @@ map("n", "<leader>cd", function() vim.diagnostic.open_float({ scope = "line" }) 
 map("n", "<leader>?", function()
   vim.cmd("vsplit " .. vim.fn.fnameescape(vim.fs.joinpath(vim.fs.dirname(vim.g.config_root), "KEYMAPS.md")))
 end, { desc = "Open keymap cheatsheet" })
+
+-- Git keymaps (<leader>h): config/git.lua
+require("config.git").keymaps()

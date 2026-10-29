@@ -34,8 +34,10 @@ $(DEPS)/mini.nvim:
 	@mkdir -p $(DEPS)
 	git -c advice.detachedHead=false clone -q --depth 1 --branch $(MINI_TAG) https://github.com/nvim-mini/mini.nvim $@
 
-## Install plugins at lockfile commits, Mason tools, and treesitter parsers.
+## Install plugins at lockfile commits, Mason tools, treesitter parsers, and
+## codediff's diff library.
 bootstrap:
 	$(NVIM) --headless "+Lazy! restore" +qa
 	$(NVIM) --headless "+MasonToolsInstallSync" +qa
 	$(NVIM) --headless "+lua require('config.treesitter').install_sync()" +qa
+	$(NVIM) --headless "+CodeDiff install" "+sleep 20" +qa

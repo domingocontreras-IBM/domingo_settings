@@ -1,0 +1,54 @@
+local M = {}
+
+function M.gitsigns_opts()
+  -- Solid bar for added lines, dashed bar for changed lines (like VS Code)
+  local signs = {
+    add = { text = "▎" },
+    change = { text = "┆" },
+    delete = { text = "▁" },
+    topdelete = { text = "▔" },
+    changedelete = { text = "┆" },
+    untracked = { text = "▎" },
+  }
+  return {
+    signs = signs,
+    signs_staged = signs,
+    signs_staged_enable = true,
+    attach_to_untracked = true,
+    current_line_blame = true,
+    current_line_blame_opts = { virt_text_pos = "eol", delay = 300, ignore_whitespace = false },
+    -- "Jane Doe, 3 days ago • Fix the parser" (uncommitted: "Not Committed Yet")
+    current_line_blame_formatter = "<author>, <author_time:%R> • <summary>",
+    preview_config = { border = "rounded" },
+  }
+end
+
+--- Git keymaps. Global so which-key lists them everywhere; outside a git repo
+--- the gitsigns ones do nothing.
+function M.keymaps()
+  local map = vim.keymap.set
+  local gs = function(fn, ...)
+    local args = { ... }
+    return function() require("gitsigns")[fn](unpack(args)) end
+  end
+  map("n", "]h", gs("nav_hunk", "next"), { desc = "Next change" })
+  map("n", "[h", gs("nav_hunk", "prev"), { desc = "Previous change" })
+  map("n", "<leader>hp", gs("preview_hunk"), { desc = "Preview change" })
+  map("n", "<leader>hr", gs("reset_hunk"), { desc = "Undo change (reset hunk)" })
+  map("n", "<leader>hb", gs("toggle_current_line_blame"), { desc = "Toggle inline blame" })
+  map("n", "<leader>hB", gs("blame_line", { full = true }), { desc = "Blame popup (full commit)" })
+  map("n", "<leader>hc", function()
+    require("fzf-lua").git_status({ previewer = false, winopts = { height = 0.5, width = 0.6 } })
+  end, { desc = "Changed files" })
+  map("n", "<leader>hd", "<cmd>CodeDiff<cr>", { desc = "Review changes (diff view)" })
+  map("n", "<leader>hD", function()
+    vim.ui.input({ prompt = "Diff against (branch, tag, commit): ", default = "main" }, function(ref)
+      if ref and ref ~= "" then vim.cmd("CodeDiff " .. ref) end
+    end)
+  end, { desc = "Diff against a branch or commit" })
+  map("n", "<leader>hf", "<cmd>CodeDiff history %<cr>", { desc = "File history" })
+  map("n", "<leader>ho", "<cmd>Octo pr list<cr>", { desc = "GitHub PRs" })
+  map("n", "<leader>hO", "<cmd>Octo review<cr>", { desc = "Review the checked-out PR" })
+end
+
+return M

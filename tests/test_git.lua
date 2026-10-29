@@ -1,0 +1,194 @@
+local H = require("helpers")
+local child = H.new_child()
+
+local repo
+local function git(...) return H.sh(vim.list_extend({ "git", "-C", repo }, { ... })) end
+
+-- Repo: README committed by "Test User", app.py committed by "Jane Doe", then
+-- app.py edited (line 2 changed, line 5 added, line 4 deleted) and an untracked file.
+local function setup_repo()
+  repo = H.git_repo({ ["README.md"] = "# Demo\n" })
+  vim.fn.writefile({ "one", "two", "three", "four", "five" }, repo .. "/app.py")
+  git("add", "app.py")
+  git("commit", "-q", "--author", "Jane Doe <jane@example.com>", "-m", "Add the app")
+  vim.fn.writefile({ "one", "TWO changed", "three", "five", "six added" }, repo .. "/app.py")
+  vim.fn.writefile({ "new" }, repo .. "/untracked.txt")
+end
+
+local T = MiniTest.new_set({
+  hooks = {
+    pre_case = function()
+      setup_repo()
+      child.setup({ cwd = repo })
+    end,
+    post_once = child.stop,
+  },
+})
+
+local function open_app()
+  child.cmd("edit app.py")
+  H.wait(child, "vim.b.gitsigns_status_dict ~= nil", 10000)
+  H.wait(child, "(vim.b.gitsigns_status_dict.changed or 0) > 0", 10000)
+end
+
+local function signs()
+  return child.lua([[
+    local out = {}
+    for _, m in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+      local d = m[4]
+      if d.sign_text and (d.sign_hl_group or ""):find("^GitSigns") then
+        out[m[2] + 1] = { vim.trim(d.sign_text), d.sign_hl_group }
+      end
+    end
+    return out
+  ]])
+end
+
+local function blame_text(line)
+  child.api.nvim_win_set_cursor(0, { line, 0 })
+  child.cmd("doautocmd CursorMoved")
+  local expr = [[(function()
+    for _, m in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+      local vt = m[4].virt_text
+      if vt and vt[1] and vt[1][2] == "GitSignsCurrentLineBlame" and m[2] + 1 == %d then return vt[1][1] end
+    end
+  end)()]]
+  H.wait(child, string.format(expr, line) .. " ~= nil", 5000)
+  return child.lua("return " .. string.format(expr, line))
+end
+
+-- Gutter -------------------------------------------------------------------------
+T["gutter: solid bar for added, dashed bar for changed, mark for deleted"] = function()
+  open_app()
+  local s = signs()
+  H.eq(s[2], { "┆", "GitSignsChange" })
+  H.eq(s[5], { "▎", "GitSignsAdd" })
+  -- line 4 ("four") was deleted between "three" and "five"
+  local deleted = s[3] or s[4]
+  H.eq(deleted and deleted[2]:find("Delete") ~= nil, true)
+end
+
+T["gutter colors: green added, blue changed, red deleted"] = function()
+  local p = dofile(H.repo .. "/nvim/lua/theme/palette.lua")
+  local fg = function(g) return child.lua_get(string.format("string.format('#%%06x', vim.api.nvim_get_hl(0, { name = %q, link = false }).fg)", g)) end
+  H.eq(fg("GitSignsAdd"), p.green_br)
+  H.eq(fg("GitSignsChange"), p.blue_br)
+  H.eq(fg("GitSignsDelete"), p.red_br)
+end
+
+T["untracked files get added-line markers"] = function()
+  child.cmd("edit untracked.txt")
+  H.wait(child, "vim.b.gitsigns_status_dict ~= nil", 10000)
+  H.wait(child, "next(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) ~= nil", 5000)
+  local s = signs()
+  H.eq(s[1] and s[1][1], "▎")
+end
+
+-- Inline blame --------------------------------------------------------------------
+T["blame: author, relative date and summary for committed lines"] = function()
+  open_app()
+  local text = blame_text(1)
+  H.expect.no_equality(text:find("Jane Doe, ", 1, true), nil)
+  H.expect.no_equality(text:find("ago • Add the app", 1, true), nil)
+end
+
+T["blame: 'Not Committed Yet' for changed lines"] = function()
+  open_app()
+  H.expect.no_equality(blame_text(2):find("Not Committed Yet", 1, true), nil)
+end
+
+T["blame is on by default and <leader>hb toggles it"] = function()
+  open_app()
+  H.eq(child.lua_get("require('gitsigns.config').config.current_line_blame"), true)
+  child.type_keys(" hb")
+  H.eq(child.lua_get("require('gitsigns.config').config.current_line_blame"), false)
+end
+
+-- Hunks ---------------------------------------------------------------------------
+T["]h and [h jump between changes"] = function()
+  open_app()
+  child.api.nvim_win_set_cursor(0, { 1, 0 })
+  H.press(child, "]h")
+  H.wait(child, "vim.api.nvim_win_get_cursor(0)[1] == 2", 3000)
+  H.press(child, "]h")
+  H.wait(child, "vim.api.nvim_win_get_cursor(0)[1] ~= 2", 3000)
+  H.press(child, "[h")
+  H.wait(child, "vim.api.nvim_win_get_cursor(0)[1] == 2", 3000)
+  H.eq(H.problems(child), {}) -- nothing visible to the user
+end
+
+T["<leader>hp previews and <leader>hr undoes a change"] = function()
+  open_app()
+  child.api.nvim_win_set_cursor(0, { 2, 0 })
+  child.type_keys(" hp")
+  H.wait(child, [[#vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()) > 0]], 5000)
+  child.cmd("wincmd p")
+  child.cmd("fclose!")
+  child.api.nvim_win_set_cursor(0, { 2, 0 })
+  child.type_keys(" hr")
+  H.wait(child, "vim.api.nvim_buf_get_lines(0, 1, 2, false)[1] == 'two'", 5000)
+end
+
+-- Changed files and diff view -------------------------------------------------------
+T["<leader>hc lists changed and untracked files without a preview"] = function()
+  child.cmd("edit README.md")
+  child.type_keys(" hc")
+  H.wait(child, "vim.bo.filetype == 'fzf'", 10000)
+  H.wait(child, [[(function()
+    local t = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    return t:find("app.py", 1, true) and t:find("untracked.txt", 1, true)
+  end)()]], 10000)
+  local text = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  H.eq(text:find("README.md", 1, true), nil) -- unchanged files are not listed
+  local floats = child.lua_get([[#vim.tbl_filter(function(w)
+    return vim.api.nvim_win_get_config(w).relative ~= "" and vim.bo[vim.api.nvim_win_get_buf(w)].filetype ~= "fzflua_backdrop"
+  end, vim.api.nvim_list_wins())]])
+  H.eq(floats, 1) -- list only, no preview window
+  H.fzf_pick(child, "app.py", "app.py", 1)
+  H.wait(child, "vim.fn.expand('%:t') == 'app.py'", 10000)
+end
+
+T["<leader>hd opens the diff view with the changed files"] = function()
+  child.cmd("edit README.md")
+  child.type_keys(" hd")
+  H.wait(child, "vim.fn.tabpagenr('$') == 2", 10000)
+  H.wait(child, [[(function()
+    for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      local b = vim.api.nvim_win_get_buf(w)
+      local t = table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "\n")
+      if t:find("app.py", 1, true) and t:find("untracked.txt", 1, true) then return true end
+    end
+  end)()]], 10000)
+  H.eq(H.problems(child), {})
+end
+
+T["diff view uses the theme's diff colors"] = function()
+  child.cmd("CodeDiff")
+  H.wait(child, "vim.fn.tabpagenr('$') == 2", 10000)
+  local p = dofile(H.repo .. "/nvim/lua/theme/palette.lua")
+  local bg = function(g) return child.lua_get(string.format("string.format('#%%06x', vim.api.nvim_get_hl(0, { name = %q, link = false }).bg or 0)", g)) end
+  H.eq(bg("CodeDiffLineInsert"), p.add_bg)
+  H.eq(bg("CodeDiffCharInsert"), p.add_bg_strong)
+  H.eq(bg("CodeDiffCharDelete"), p.delete_bg_strong)
+end
+
+-- Statusline and tree ---------------------------------------------------------------
+T["statusline shows branch and change counts"] = function()
+  open_app()
+  H.wait(child, "vim.b.gitsigns_head == 'main'", 5000)
+  local line = child.lua_get("vim.api.nvim_eval_statusline(vim.o.statusline, {}).str")
+  H.expect.no_equality(line:find("main", 1, true), nil)
+  H.expect.no_equality(line:find("+1", 1, true), nil)
+  H.expect.no_equality(line:find("~1", 1, true), nil)
+end
+
+-- GitHub ---------------------------------------------------------------------------
+T["octo is set up for GitHub PRs through gh and fzf-lua"] = function()
+  child.cmd("Octo")
+  child.type_keys("<Esc>")
+  H.eq(child.lua_get("require('octo.config').values.picker"), "fzf-lua")
+  H.eq(child.lua_get("vim.fn.exists(':Octo')"), 2)
+  H.eq(vim.fn.executable("gh"), 1)
+end
+
+return T
