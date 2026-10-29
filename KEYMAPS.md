@@ -13,6 +13,29 @@ Modes: `n` normal, `v` visual, `i` insert.
 | `<` | v | Indent left (keep selection) |
 | `>` | v | Indent right (keep selection) |
 
+## Code
+
+Code navigation lives under `<leader>g`. Code actions live under `<leader>c`.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<leader>gd` | n | Go to definition |
+| `<leader>gD` | n | Go to declaration |
+| `<leader>gr` | n | Find references (usages) |
+| `<leader>gi` | n | Go to implementation |
+| `<leader>gt` | n | Go to type definition |
+| `<leader>ca` | n v | Code action (quick fix, add word) |
+| `<leader>cr` | n | Rename symbol |
+| `<leader>ch` | n | Hover documentation |
+| `<leader>cf` | n v | Format file (Python: fix + sort imports + format) |
+| `<leader>cd` | n | Show line diagnostics |
+| `]d` | n | Next diagnostic |
+| `[d` | n | Previous diagnostic |
+
+- `<leader>cf` is the only thing that formats. Saving (including autosave) never changes code.
+- For Python, `<leader>cf` runs the project's ruff: safe fixes, then import sorting, then formatting, all following `pyproject.toml`.
+- Spelling: on a flagged word, `<leader>ca` offers fixes and "Add to dictionary". Both add options write to the global list in `codebook/codebook.toml`.
+
 ## Find
 
 The picker opens in a floating window with a preview on the right. Inside it: type to filter, `<C-j>`/`<C-k>` or arrows to move, `<Enter>` to open, `<C-v>` to open in a split on the right, `<C-s>` to open in a split below, `<Esc>` to close.
@@ -83,6 +106,17 @@ Tabs are open files (buffers). Click a tab to switch to it; click its `×` to cl
 | `<leader>bl` | n | Move tab right |
 | `<leader>bv` | n | Move tab to a split on the right |
 
+## Windows and panes
+
+These move between nvim splits and tmux panes the same way.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<C-h>` | n | Move to split/pane on the left |
+| `<C-j>` | n | Move to split/pane below |
+| `<C-k>` | n | Move to split/pane above |
+| `<C-l>` | n | Move to split/pane on the right |
+
 ## Git
 
 The gutter shows a solid green bar for added lines, a dashed blue bar for changed lines and a red mark where lines were deleted. Blame for the cursor line appears at the end of the line, like "Jane Doe, 3 days ago • Fix parser" (or "Not Committed Yet").
@@ -132,40 +166,6 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 - `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running.
 - `nv path/to/file` opens the file in that nvim and jumps to its pane, from any pane or window in the session.
 - Outside tmux, `nv` is plain `nvim`.
-
-## Code
-
-Code navigation lives under `<leader>g`. Code actions live under `<leader>c`.
-
-| Keys | Mode | Action |
-|---|---|---|
-| `<leader>gd` | n | Go to definition |
-| `<leader>gD` | n | Go to declaration |
-| `<leader>gr` | n | Find references (usages) |
-| `<leader>gi` | n | Go to implementation |
-| `<leader>gt` | n | Go to type definition |
-| `<leader>ca` | n v | Code action (quick fix, add word) |
-| `<leader>cr` | n | Rename symbol |
-| `<leader>ch` | n | Hover documentation |
-| `<leader>cf` | n v | Format file (Python: fix + sort imports + format) |
-| `<leader>cd` | n | Show line diagnostics |
-| `]d` | n | Next diagnostic |
-| `[d` | n | Previous diagnostic |
-
-- `<leader>cf` is the only thing that formats. Saving (including autosave) never changes code.
-- For Python, `<leader>cf` runs the project's ruff: safe fixes, then import sorting, then formatting, all following `pyproject.toml`.
-- Spelling: on a flagged word, `<leader>ca` offers fixes and "Add to dictionary". Both add options write to the global list in `codebook/codebook.toml`.
-
-## Windows and panes
-
-These move between nvim splits and tmux panes the same way.
-
-| Keys | Mode | Action |
-|---|---|---|
-| `<C-h>` | n | Move to split/pane on the left |
-| `<C-j>` | n | Move to split/pane below |
-| `<C-k>` | n | Move to split/pane above |
-| `<C-l>` | n | Move to split/pane on the right |
 
 ## tmux (prefix is Ctrl-s)
 

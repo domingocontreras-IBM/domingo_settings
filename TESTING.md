@@ -22,7 +22,7 @@ A stuck test fails instead of hanging the run:
 - A syntax error in a test file fails immediately.
 - Waits (`H.wait`) poll from the runner side with explicit timeouts, never with a blocking call inside the child.
 
-The full suite currently takes about 55 s.
+The full suite currently takes about 100 s.
 
 ## Writing tests that don't hang
 
@@ -31,6 +31,47 @@ The full suite currently takes about 55 s.
 
 ## Layout
 
-- `tests/helpers.lua`: child setup, waiting, fixtures, temp git repos
+- `tests/helpers.lua`: child setup, waiting, fixtures, temp git repos, picker driving
+- `tests/lsp_helpers.lua`: waiting for language servers and diagnostics, Python project fixtures
 - `tests/test_*.lua`: one file per area
-- `tests/fixtures/`: sample projects and expected formatter output
+- `tests/fixtures/`: sample projects; `tests/fixtures/expected/` holds the exact output `<leader>cf` must produce
+
+## What's covered
+
+| File | Checks |
+|---|---|
+| `test_startup.lua` | No errors or warnings at startup, 150 ms startup budget (warning only), opening files under 300 ms |
+| `test_options.lua` | IDE-style settings, ui2, line-number toggle, `<Esc>` clears search, 4 vs 2 spaces per file type, `.editorconfig` override |
+| `test_theme.lua` | Palette matches `iterm/Breadog.itermcolors`, contrast ratios for text and signs, no broken highlight links, `:terminal` colors |
+| `test_keymaps.lua` | `KEYMAPS.md` and the real keymaps match in both directions; every leader key has a description |
+| `test_python.lua` | basedpyright/ruff/codebook attach; `.venv` python and ruff are used (Mason ruff otherwise); diagnostics; `pyproject.toml` rules; `<leader>cf` output; saving never formats; `<leader>gd`; add-to-dictionary; completion popup without snippets |
+| `test_languages.lua` | Servers attach and treesitter highlights for YAML, JSON, TOML, Markdown, Terraform, Dockerfile, compose, bash, Lua; formatter output per file type; hadolint; dictionary words; all Mason tools and parsers installed |
+| `test_ui.lua` | Picker (files without gitignored, grep, preview layout, code-action menu), file tree (toggle, dotfiles, dimmed gitignored, follow file, tree keys, `v` split, new file, outside changes, `nvim .`), tabs, statusline, which-key, autopairs, indent guides, sticky scroll, CSV |
+| `test_git.lua` | Gutter signs and colors, untracked files, blame text including "Not Committed Yet", blame toggle, `]h`/`[h`, preview and reset, changed-files list, diff view and colors, statusline git info, octo setup |
+| `test_autosave.lua` | Autosave timing (normal and insert mode, debounce, buffer switch), never formats, skipped buffers, silent reload (focused, unfocused, splits), conflict keeps edits in undo, deleted files |
+| `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
+| `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
+| `test_plugins.lua` | Installed commits match `lazy-lock.json`, tagged plugins sit on a release tag, removed old plugins stay gone |
+| `test_dependencies.lua` | Every Homebrew package in `DEPENDENCIES.md` is installed |
+
+Tests that touch the outside world clean up after themselves: tmux tests use private servers (`tmux -L`), and the clipboard test restores your clipboard.
+
+## Updating plugins
+
+1. `:Lazy update` inside nvim (moves tagged plugins to the newest release within their major version).
+2. `make test`.
+3. If a formatter's output changed on purpose (e.g. a new ruff version), regenerate the files in `tests/fixtures/expected/` and review the diff before committing.
+4. Commit `nvim/lazy-lock.json`.
+
+## Manual checks
+
+These need a real terminal, your accounts, or your eyes. Run through them once after setup and after big changes.
+
+- [ ] iTerm shows the theme as expected: nvim, tmux borders and the shell all use the same Breadog colors; icons render (JetBrainsMono Nerd Font Mono).
+- [ ] Mouse: scrolling in nvim and in the Kiro pane; clicking a tab in the tab bar; clicking a file in the tree.
+- [ ] Ctrl+click on a symbol in nvim jumps to its definition (iTerm may treat Ctrl+click as right-click; `<leader>gd` always works).
+- [ ] Copy from Kiro CLI's chat with a mouse drag, then paste into nvim. If Kiro captures the mouse, use `Ctrl-s [`, `v`, `y`.
+- [ ] Shift+Enter in Kiro CLI inside tmux inserts a newline instead of sending.
+- [ ] Paste a multi-line block into Kiro CLI inside tmux: it arrives as one paste, not line by line.
+- [ ] `<leader>ho` lists PRs for a github.com repo (needs `gh auth login`).
+- [ ] Kiro edits a file that's open in nvim: the change shows up within about a second, and `<leader>hd` shows it in the diff view.
