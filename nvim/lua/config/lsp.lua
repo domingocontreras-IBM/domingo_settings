@@ -97,9 +97,8 @@ vim.diagnostic.config({
 local map = vim.keymap.set
 map("n", "<leader>gd", vim.lsp.buf.definition, { desc = "Go to definition" })
 map("n", "<leader>gD", vim.lsp.buf.declaration, { desc = "Go to declaration" })
-map("n", "<leader>gr", vim.lsp.buf.references, { desc = "Find references (usages)" })
-map("n", "<leader>gi", vim.lsp.buf.implementation, { desc = "Go to implementation" })
 map("n", "<leader>gt", vim.lsp.buf.type_definition, { desc = "Go to type definition" })
+-- <leader>gr (references) and <leader>gi (implementations) open in the picker: plugins/picker.lua
 map({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, { desc = "Code action (quick fix, add word)" })
 map("n", "<leader>cr", vim.lsp.buf.rename, { desc = "Rename symbol" })
 map("n", "<leader>ch", vim.lsp.buf.hover, { desc = "Hover documentation" })

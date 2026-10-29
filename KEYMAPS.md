@@ -13,11 +13,82 @@ Modes: `n` normal, `v` visual, `i` insert.
 | `<` | v | Indent left (keep selection) |
 | `>` | v | Indent right (keep selection) |
 
+## Find
+
+The picker opens in a floating window with a preview on the right. Inside it: type to filter, `<C-j>`/`<C-k>` or arrows to move, `<Enter>` to open, `<C-v>` to open in a split on the right, `<C-s>` to open in a split below, `<Esc>` to close.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<leader>ff` | n | Find files |
+| `<leader>fg` | n | Search text in project |
+| `<leader>fw` | n | Search word under cursor |
+| `<leader>fw` | v | Search selection |
+| `<leader>f/` | n | Search lines in this file |
+| `<leader>fb` | n | Find open tabs (buffers) |
+| `<leader>fr` | n | Recent files (this project) |
+| `<leader>fp` | n | Command palette |
+| `<leader>fk` | n | Search keymaps |
+| `<leader>fh` | n | Search help |
+| `<leader>fd` | n | Diagnostics in this file |
+| `<leader>fD` | n | Diagnostics in project |
+| `<leader>fs` | n | Symbols in this file |
+| `<leader>fS` | n | Symbols in project |
+| `<leader>fR` | n | Resume last search |
+
+## File explorer
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<leader>n` | n | Toggle file explorer |
+| `<leader>N` | n | Reveal current file in explorer |
+
+The tree follows the file you're editing, shows dotfiles, and shows gitignored files dimmed. It picks up new files immediately, including ones Kiro creates.
+
+## File explorer (inside the tree)
+
+| Keys | Mode | Action |
+|---|---|---|
+| `l` | n | Open file / expand folder |
+| `<cr>` | n | Open file / expand folder |
+| `h` | n | Collapse folder |
+| `v` | n | Open in a split on the right |
+| `s` | n | Open in a split on the right |
+| `S` | n | Open in a split below |
+| `a` | n | New file (end with `/` for a folder) |
+| `A` | n | New folder |
+| `d` | n | Delete |
+| `r` | n | Rename |
+| `y` | n | Copy |
+| `x` | n | Cut |
+| `p` | n | Paste |
+| `P` | n | Preview file in a float |
+| `H` | n | Show / hide hidden files |
+| `R` | n | Refresh |
+| `?` | n | Show all tree keys |
+
+## Tabs
+
+Tabs are open files (buffers). Click a tab to switch to it; click its `×` to close it.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<S-h>` | n | Previous tab |
+| `<S-l>` | n | Next tab |
+| `<leader>bb` | n | Pick a tab by letter |
+| `<leader>bd` | n | Close tab (keep layout) |
+| `<leader>bD` | n | Close tab, discard changes |
+| `<leader>bo` | n | Close other tabs (keep pinned) |
+| `<leader>bp` | n | Pin / unpin tab |
+| `<leader>bh` | n | Move tab left |
+| `<leader>bl` | n | Move tab right |
+| `<leader>bv` | n | Move tab to a split on the right |
+
 ## Toggles
 
 | Keys | Mode | Action |
 |---|---|---|
 | `<leader>tn` | n | Toggle relative line numbers |
+| `<leader>tc` | n | Toggle CSV table view |
 
 ## Code
 

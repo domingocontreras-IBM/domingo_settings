@@ -2,6 +2,13 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
+-- No remote plugins use these providers. Without this, opening any Python file
+-- runs `python3` through the pyenv shim to probe for pynvim (~1.8s each time).
+vim.g.loaded_python3_provider = 0
+vim.g.loaded_node_provider = 0
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_ruby_provider = 0
+
 local o = vim.opt
 
 -- Mirrors the Kiro IDE vim settings
@@ -75,3 +82,7 @@ vim.filetype.add({
 -- Experimental 0.12 message/cmdline UI: removes most "Press ENTER" prompts
 local ok, ui2 = pcall(require, "vim._core.ui2")
 if ok then ui2.enable({}) end
+
+-- netrw is disabled (neo-tree replaces it). neo-tree still clears netrw's
+-- autocmd group on startup, so define it empty to avoid a hidden E216.
+vim.api.nvim_create_augroup("FileExplorer", { clear = true })

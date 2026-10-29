@@ -7,6 +7,7 @@ H.tmp = vim.uv.fs_realpath(vim.env.NVIM_V2_TEST_TMP or vim.fn.tempname()) or vim
 H.expect = MiniTest.expect
 H.eq = MiniTest.expect.equality
 H.neq = MiniTest.expect.no_equality
+H.case_timeout = 45000 -- ms; hard cap for one test case (see new_child)
 
 -- Runs before the config: records every vim.notify call and every error
 -- message so tests can assert that startup was clean.
@@ -19,34 +20,50 @@ local capture = table.concat({
   "end",
 }, "\n")
 
---- Entry point used by `make test`.
+--- Entry point used by `make test`. Any error while loading or running test
+--- files exits with code 1 right away (otherwise headless nvim would stay open).
 function H.run(file)
-  if file and file ~= "" then
-    return MiniTest.run_file(file)
+  local ok, err = pcall(function()
+    if file and file ~= "" then return MiniTest.run_file(file) end
+    MiniTest.run({
+      collect = {
+        find_files = function() return vim.fn.globpath("tests", "test_*.lua", true, true) end,
+      },
+    })
+  end)
+  if not ok then
+    io.stderr:write("\nTest run error: " .. tostring(err) .. "\n")
+    vim.cmd("cquit 1")
   end
-  MiniTest.run({
-    collect = {
-      find_files = function() return vim.fn.globpath("tests", "test_*.lua", true, true) end,
-    },
-  })
 end
 
 --- Create a child Neovim that loads the real config.
---- child.setup({ args = {...}, cwd = "...", lines = 40, columns = 160 })
+--- child.setup({ args = {...}, cwd = "...", lines = 40, columns = 160, timeout = 45000 })
+--- Each child kills itself after `timeout` ms (default 45s), so a stuck test
+--- fails fast instead of hanging the suite.
 function H.new_child()
   local child = MiniTest.new_child_neovim()
 
   child.setup = function(opts)
     opts = opts or {}
+    local watchdog = string.format(
+      "lua vim.defer_fn(function() io.stderr:write('test child timed out\\n'); os.exit(3) end, %d)",
+      opts.timeout or H.case_timeout
+    )
     local args = {
       "--cmd", string.format("set lines=%d columns=%d", opts.lines or 40, opts.columns or 160),
       "--cmd", capture,
+      "--cmd", watchdog,
     }
     if opts.cwd then vim.list_extend(args, { "--cmd", "cd " .. vim.fn.fnameescape(opts.cwd) }) end
     vim.list_extend(args, { "-u", H.init })
     vim.list_extend(args, opts.args or {})
     child.restart(args, { connection_timeout = 20000 })
     H.wait(child, "vim.v.vim_did_enter == 1", 20000)
+    -- A real terminal UI fires UIEnter, which triggers lazy.nvim's VeryLazy
+    -- plugins (which-key, fzf-lua). Headless children have no UI, so fire it.
+    child.lua("vim.api.nvim_exec_autocmds('UIEnter', { modeline = false })")
+    H.wait(child, "package.loaded['which-key'] ~= nil and package.loaded['fzf-lua'] ~= nil", 10000)
   end
 
   return child
@@ -138,6 +155,18 @@ function H.format_and_expect(child, expected_path)
   child.type_keys(" cf")
   local ok = pcall(H.wait, child, "vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), " .. vim.inspect(expected) .. ")", 10000)
   if not ok then H.eq(child.api.nvim_buf_get_lines(0, 0, -1, false), expected) end
+end
+
+--- Drive an open fzf picker: wait until it has loaded `ready_text`, type
+--- `query`, wait until the match count drops to `n` matches, then press <CR>.
+--- Waiting at each step avoids losing keys typed before fzf is reading input.
+function H.fzf_pick(child, ready_text, query, n)
+  H.wait(child, "vim.bo.filetype == 'fzf'", 10000)
+  local text = "table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\\n')"
+  H.wait(child, string.format("%s:find(%q, 1, true) ~= nil", text, ready_text), 10000)
+  child.type_keys(query)
+  H.wait(child, string.format("%s:find(%q) ~= nil", text, " " .. (n or 1) .. "/%d+"), 10000)
+  child.type_keys("<CR>")
 end
 
 return H
