@@ -29,7 +29,7 @@ tests/             mini.test suite
 ```sh
 brew install neovim tmux fzf ripgrep gh node git
 git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-./install.sh        # links ~/.config/nvim and ~/.tmux.conf, adds `nv` to ~/.zshrc, installs fonts
+./install.sh        # links ~/.config/nvim and ~/.tmux.conf, adds `nv` and `alias nvim=nv` to ~/.zshrc, installs fonts
 make bootstrap      # plugins at lockfile versions, Mason tools, treesitter parsers, diff library
 make test
 ```
@@ -38,4 +38,4 @@ Then, in iTerm: Profiles → Colors → Color Presets → Import `iterm/Breadog.
 
 ## Rolling back
 
-`install.sh` moves anything it replaces to `~/.v2-backup-<timestamp>/` and writes a `restore.sh` there. Run it to put the previous `~/.tmux.conf` back. To stop using the nvim config, remove the `~/.config/nvim` link. To stop using `nv`, delete the two `v2:` lines at the bottom of `~/.zshrc`.
+`install.sh` moves anything it replaces to `~/.v2-backup-<timestamp>/` and writes a `restore.sh` there. Run it to put the previous `~/.tmux.conf` back. To stop using the nvim config, remove the `~/.config/nvim` link. To stop using `nv`, delete the four `v2:` lines at the bottom of `~/.zshrc` (the `source` line and `alias nvim=nv`).

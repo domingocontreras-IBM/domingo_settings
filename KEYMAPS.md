@@ -161,11 +161,12 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 
 ## Opening files: `nv`
 
-`nv` works like `nvim`, but keeps one nvim per tmux session:
+`nv` works like `nvim`, but keeps one nvim per tmux session. `nvim` is an alias for `nv`, so `nvim .` behaves the same way:
 
 - `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running.
 - `nv path/to/file` opens the file in that nvim and jumps to its pane, from any pane or window in the session.
 - Outside tmux, `nv` is plain `nvim`.
+- For a separate, independent nvim, run `command nvim`.
 
 ## tmux (prefix is Ctrl-s)
 

@@ -60,6 +60,13 @@ if [ -f "$V2/bin/nv.zsh" ]; then
     printf '\n%s\n[[ -f "%s/bin/nv.zsh" ]] && source "%s/bin/nv.zsh"\n' "$MARKER" "$V2" "$V2" >>"$HOME/.zshrc"
     echo "add  source line to ~/.zshrc"
   fi
+  ALIAS_MARKER="# v2: \`nvim\` reuses this tmux session's nvim"
+  if grep -qF "$ALIAS_MARKER" "$HOME/.zshrc" 2>/dev/null; then
+    echo "ok   ~/.zshrc already has alias nvim=nv"
+  else
+    printf '%s (see nv above; plain nvim: `command nvim`)\nalias nvim=nv\n' "$ALIAS_MARKER" >>"$HOME/.zshrc"
+    echo "add  alias nvim=nv to ~/.zshrc"
+  fi
 else
   echo "skip ~/.zshrc (no bin/nv.zsh yet)"
 fi
