@@ -47,7 +47,8 @@ function M.setup()
       end
       if reason == "conflict" then
         vim.notify(
-          vim.fn.fnamemodify(ev.file, ":~:.") .. " changed on disk and was reloaded. Press u to restore your unsaved edits.",
+          vim.fn.fnamemodify(ev.file, ":~:.")
+            .. " changed on disk and was reloaded. Press u to restore your unsaved edits.",
           vim.log.levels.INFO
         )
       end

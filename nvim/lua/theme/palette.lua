@@ -1,6 +1,6 @@
 -- Breadog palette, taken from iterm/Breadog.itermcolors (the iTerm default
 -- profile). Values marked "derived" are blends of the iTerm colors, picked to
--- keep text readable (contrast is checked in tests/test_theme.lua).
+-- keep text readable (contrast is checked in nvim/tests/test_theme.lua).
 return {
   -- iTerm: Background / Foreground / Cursor
   bg = "#f1ebe6",

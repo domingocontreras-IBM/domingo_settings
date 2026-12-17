@@ -2,8 +2,12 @@
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not vim.uv.fs_stat(lazypath) then
   local out = vim.fn.system({
-    "git", "clone", "--filter=blob:none", "--branch=stable",
-    "https://github.com/folke/lazy.nvim.git", lazypath,
+    "git",
+    "clone",
+    "--filter=blob:none",
+    "--branch=stable",
+    "https://github.com/folke/lazy.nvim.git",
+    lazypath,
   })
   if vim.v.shell_error ~= 0 then error("Failed to clone lazy.nvim:\n" .. out) end
 end
@@ -15,9 +19,7 @@ local test = vim.g.config_test_mode
 -- lazy resets the runtimepath to the standard config dir. When this config is
 -- loaded from somewhere else (tests use `-u`), keep its own dirs on the path.
 local extra_paths = {}
-if vim.uv.fs_realpath(vim.fn.stdpath("config")) ~= root then
-  extra_paths = { root, root .. "/after" }
-end
+if vim.uv.fs_realpath(vim.fn.stdpath("config")) ~= root then extra_paths = { root, root .. "/after" } end
 
 require("lazy").setup({
   spec = {

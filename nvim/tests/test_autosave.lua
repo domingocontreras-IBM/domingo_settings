@@ -82,7 +82,13 @@ T["autosave never formats"] = function()
 end
 
 T["special buffers are skipped"] = function()
-  local skip = function(setup) return child.lua("local b = vim.api.nvim_create_buf(true, false); " .. setup .. "; return require('config.autoreload').should_autosave(b)") end
+  local skip = function(setup)
+    return child.lua(
+      "local b = vim.api.nvim_create_buf(true, false); "
+        .. setup
+        .. "; return require('config.autoreload').should_autosave(b)"
+    )
+  end
   H.eq(skip("vim.bo[b].buftype = 'nofile'"), false)
   H.eq(skip("vim.api.nvim_buf_set_name(b, '/tmp/x/COMMIT_EDITMSG'); vim.bo[b].filetype = 'gitcommit'"), false)
   H.eq(skip("local _ = 0"), false) -- no file name
@@ -101,7 +107,9 @@ end
 
 T["reloads even without focus or cursor movement (timer)"] = function()
   child.cmd("edit notes.txt")
-  child.lua("vim.api.nvim_clear_autocmds({ event = { 'FocusGained', 'BufEnter', 'CursorHold' }, group = 'v2_autoreload' })")
+  child.lua(
+    "vim.api.nvim_clear_autocmds({ event = { 'FocusGained', 'BufEnter', 'CursorHold' }, group = 'v2_autoreload' })"
+  )
   external_write("notes.txt", { "edited while unfocused" })
   H.wait(child, "vim.api.nvim_buf_get_lines(0, 0, -1, false)[1] == 'edited while unfocused'", 4000)
 end

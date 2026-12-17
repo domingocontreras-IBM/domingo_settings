@@ -1,41 +1,33 @@
-# v2: terminal dev setup
+# domingo_settings
 
-Neovim + tmux + iTerm, built around working next to Kiro CLI. Python first, with Terraform, YAML, JSON, TOML, Markdown, CSV, Dockerfile and bash support.
+Neovim, tmux, and iTerm setup for working next to Kiro CLI on macOS. Python first, with Terraform, YAML, JSON, TOML, Markdown, CSV, Dockerfile, and bash support.
 
-- `KEYMAPS.md`: every key, open it in nvim with `Space ?`
-- `TESTING.md`: the test suite (`make test`) and the manual checklist
-- `DEPENDENCIES.md`: the few Homebrew packages needed (everything else comes from Mason)
+- [KEYMAPS.md](KEYMAPS.md): every key (`Space ?` opens it inside nvim)
+- [DEPENDENCIES.md](DEPENDENCIES.md): the Homebrew packages needed (everything else comes from Mason)
+- [TESTING.md](TESTING.md): the test suite and the manual checklist
+- [AGENTS.md](AGENTS.md): repo layout and the rules for changing it
+- [IDEAS.md](IDEAS.md): things that might come later
 
-## Layout
-
-```
-nvim/              Neovim config (~/.config/nvim links here)
-  init.lua
-  lua/config/      options, keymaps, autocmds, LSP, git, autosave/reload, statusline, tabs
-  lua/plugins/     one file per area (lazy.nvim specs)
-  lua/theme/       Breadog colorscheme and palette
-  after/ftplugin/  2-space file types
-  lazy-lock.json   exact plugin versions
-tmux/.tmux.conf    tmux config (~/.tmux.conf links here)
-bin/nv.zsh         `nv`: one nvim per tmux session (sourced from ~/.zshrc)
-codebook/          global spelling dictionary
-iterm/             Breadog color preset (source of the palette)
-fonts/             JetBrainsMono Nerd Font Mono
-tests/             mini.test suite
-```
-
-## Setup on a new machine
+## Setup
 
 ```sh
+git clone https://github.com/domingocontreras-IBM/domingo_settings ~/Github/domingo_settings
+cd ~/Github/domingo_settings
 brew install neovim tmux fzf ripgrep gh node git
 git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-./install.sh        # links ~/.config/nvim and ~/.tmux.conf, adds `nv` and `alias nvim=nv` to ~/.zshrc, installs fonts
+./install.sh        # links ~/.config/nvim and ~/.tmux.conf, adds nv to ~/.zshrc, installs fonts
 make bootstrap      # plugins at lockfile versions, Mason tools, treesitter parsers, diff library
 make test
 ```
 
-Then, in iTerm: Profiles → Colors → Color Presets → Import `iterm/Breadog.itermcolors` and select it, and set the font to JetBrainsMono Nerd Font Mono. In tmux, press `Ctrl-s I` once to install tmux plugins.
+Then:
 
-## Rolling back
+- In iTerm, go to Settings → Profiles → Colors → Color Presets, import `iterm/Breadog.itermcolors`, and select it.
+- Set the iTerm font to JetBrainsMono Nerd Font Mono.
+- In tmux, press `Ctrl-s I` once to install the tmux plugins.
 
-`install.sh` moves anything it replaces to `~/.v2-backup-<timestamp>/` and writes a `restore.sh` there. Run it to put the previous `~/.tmux.conf` back. To stop using the nvim config, remove the `~/.config/nvim` link. To stop using `nv`, delete the four `v2:` lines at the bottom of `~/.zshrc` (the `source` line and `alias nvim=nv`).
+`install.sh` moves anything it replaces to `~/.domingo_settings-backup-<timestamp>/` and writes a `restore.sh` there that puts it back.
+
+## `nv`
+
+`nv` is a small zsh function (`bin/nv.zsh`) that keeps one nvim per tmux session. The first `nv` starts nvim. After that, `nv file.py` from any pane opens the file in that same nvim and jumps to its pane. This means two nvims never autosave over each other's edits. `nvim` is an alias for `nv`. Outside tmux, `nv` is plain nvim, and `command nvim` always starts a separate one. See [KEYMAPS.md](KEYMAPS.md#opening-files-nv).

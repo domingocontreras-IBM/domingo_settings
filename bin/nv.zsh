@@ -5,7 +5,7 @@
 #   nv .            same, with the file explorer
 #
 # Outside tmux, nv behaves exactly like nvim.
-# Sourced from ~/.zshrc (added by ~/Github/v2/install.sh).
+# Sourced from ~/.zshrc (added by install.sh).
 
 _nv_socket() {
   local session dir sock

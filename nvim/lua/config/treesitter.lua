@@ -1,9 +1,33 @@
 local M = {}
 
 M.parsers = {
-  "python", "lua", "luadoc", "bash", "json", "yaml", "toml", "markdown", "markdown_inline",
-  "terraform", "hcl", "dockerfile", "csv", "tsv", "gitcommit", "git_rebase", "git_config",
-  "gitignore", "gitattributes", "diff", "vim", "vimdoc", "query", "regex", "comment", "make", "ini",
+  "python",
+  "lua",
+  "luadoc",
+  "bash",
+  "json",
+  "yaml",
+  "toml",
+  "markdown",
+  "markdown_inline",
+  "terraform",
+  "hcl",
+  "dockerfile",
+  "csv",
+  "tsv",
+  "gitcommit",
+  "git_rebase",
+  "git_config",
+  "gitignore",
+  "gitattributes",
+  "diff",
+  "vim",
+  "vimdoc",
+  "query",
+  "regex",
+  "comment",
+  "make",
+  "ini",
 }
 
 function M.setup()
@@ -25,13 +49,12 @@ end
 function M.start(buf)
   local ft = vim.bo[buf].filetype
   if ft == "" or ft == "csv" or ft == "tsv" then return end -- csvview colors CSV columns instead
-  local lang = vim.treesitter.language.get_lang(ft) or vim.treesitter.language.get_lang(vim.split(ft, ".", { plain = true })[1])
+  local lang = vim.treesitter.language.get_lang(ft)
+    or vim.treesitter.language.get_lang(vim.split(ft, ".", { plain = true })[1])
   if lang and vim.treesitter.language.add(lang) then pcall(vim.treesitter.start, buf, lang) end
 end
 
 --- Used by `make bootstrap`: install all parsers and wait for them.
-function M.install_sync()
-  require("nvim-treesitter").install(M.parsers):wait(600000)
-end
+function M.install_sync() require("nvim-treesitter").install(M.parsers):wait(600000) end
 
 return M

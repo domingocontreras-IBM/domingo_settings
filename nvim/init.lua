@@ -1,4 +1,4 @@
--- Entry point for the v2 Neovim config.
+-- Entry point for the Neovim config.
 -- Resolve this file's real directory so the config works both through the
 -- ~/.config/nvim symlink and when loaded directly with `-u` (tests).
 local source = debug.getinfo(1, "S").source:sub(2)

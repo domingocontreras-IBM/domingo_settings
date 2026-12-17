@@ -24,9 +24,7 @@ T["cursor is solid (no blink settings)"] = function()
   H.eq(opt("guicursor"):find("blink") == nil, true)
 end
 
-T["ui2 message UI is enabled"] = function()
-  H.eq(child.lua_get("require('vim._core.ui2').cfg.enable"), true)
-end
+T["ui2 message UI is enabled"] = function() H.eq(child.lua_get("require('vim._core.ui2').cfg.enable"), true) end
 
 T["line numbers: absolute by default, <leader>tn toggles relative"] = function()
   H.eq(child.lua_get("vim.wo.number"), true)
@@ -58,9 +56,18 @@ end
 
 T["indentation per file type"] = MiniTest.new_set({
   parametrize = {
-    { "main.py", 4 }, { "script.sh", 4 }, { "notes.txt", 4 }, { "Makefile.txt", 4 },
-    { "config.yaml", 2 }, { "data.json", 2 }, { "pyproject.toml", 2 }, { "README.md", 2 },
-    { "init.lua", 2 }, { "main.tf", 2 }, { "prod.tfvars", 2 }, { "Dockerfile", 2 },
+    { "main.py", 4 },
+    { "script.sh", 4 },
+    { "notes.txt", 4 },
+    { "Makefile.txt", 4 },
+    { "config.yaml", 2 },
+    { "data.json", 2 },
+    { "pyproject.toml", 2 },
+    { "README.md", 2 },
+    { "init.lua", 2 },
+    { "main.tf", 2 },
+    { "prod.tfvars", 2 },
+    { "Dockerfile", 2 },
   },
 })
 
@@ -73,7 +80,10 @@ end
 T[".editorconfig overrides the defaults"] = function()
   local dir = H.tmp .. "/editorconfig-" .. vim.uv.hrtime()
   vim.fn.mkdir(dir, "p")
-  vim.fn.writefile({ "root = true", "", "[*.{py,yaml}]", "indent_style = space", "indent_size = 3" }, dir .. "/.editorconfig")
+  vim.fn.writefile(
+    { "root = true", "", "[*.{py,yaml}]", "indent_style = space", "indent_size = 3" },
+    dir .. "/.editorconfig"
+  )
   H.eq(indent_of(dir .. "/app.py").sw, 3)
   H.eq(indent_of(dir .. "/ci.yaml").sw, 3)
 end

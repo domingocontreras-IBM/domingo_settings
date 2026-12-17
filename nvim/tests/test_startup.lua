@@ -37,7 +37,6 @@ T["startup time budget (150ms, warning only)"] = function()
   H.expect.no_equality(median, nil)
 end
 
-
 -- Opening a file must stay fast. Python is the main case: the built-in
 -- ftplugin probes for a python3 provider unless providers are disabled.
 T["opening files is fast (under 300ms each)"] = MiniTest.new_set({
@@ -47,10 +46,12 @@ T["opening files is fast (under 300ms each)"]["for"] = function(file)
   local dir = H.tmp .. "/open-" .. vim.uv.hrtime()
   vim.fn.mkdir(dir, "p")
   vim.fn.writefile({ "x = 1" }, dir .. "/" .. file)
-  local ms = child.lua(string.format(
-    "local t = vim.uv.hrtime(); vim.cmd('edit %s'); return (vim.uv.hrtime() - t) / 1e6",
-    dir .. "/" .. file
-  ))
+  local ms = child.lua(
+    string.format(
+      "local t = vim.uv.hrtime(); vim.cmd('edit %s'); return (vim.uv.hrtime() - t) / 1e6",
+      dir .. "/" .. file
+    )
+  )
   if ms > 300 then error(string.format("opening %s took %.0fms", file, ms)) end
 end
 

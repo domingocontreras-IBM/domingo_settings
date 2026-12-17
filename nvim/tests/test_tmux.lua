@@ -5,9 +5,7 @@ local H = require("helpers")
 local server
 local conf = H.repo .. "/tmux/.tmux.conf"
 
-local function tmux(...)
-  return H.sh(vim.list_extend({ "tmux", "-L", server }, { ... }))
-end
+local function tmux(...) return H.sh(vim.list_extend({ "tmux", "-L", server }, { ... })) end
 local function opt(scope, name) return vim.trim(tmux("show-options", "-" .. scope .. "v", name)) end
 
 local function wait_for(fn, timeout, what)
@@ -28,7 +26,11 @@ local T = MiniTest.new_set({
       H.sh({ "tmux", "-L", server, "-f", conf, "new-session", "-d", "-s", "t", "-x", "160", "-y", "40", "zsh -f" })
       tmux("set", "-g", "default-command", "zsh -f")
       -- TPM loads plugins in the background right after startup
-      wait_for(function() return tmux("list-keys", "-T", "root"):find("select-pane -L", 1, true) ~= nil end, 10000, "TPM plugins")
+      wait_for(
+        function() return tmux("list-keys", "-T", "root"):find("select-pane -L", 1, true) ~= nil end,
+        10000,
+        "TPM plugins"
+      )
     end,
     post_case = function() pcall(tmux, "kill-server") end,
   },
@@ -76,9 +78,12 @@ end
 T["splits and new windows open in the current folder"] = function()
   local keys = tmux("list-keys", "-T", "prefix")
   for _, key in ipairs({ "|", "-", '"', "%", "c" }) do
-    local line = vim.tbl_filter(function(l)
-      return l:match("%-T prefix%s+" .. vim.pesc(key) .. "%s") or l:match('%-T prefix%s+\\' .. vim.pesc(key) .. "%s")
-    end, vim.split(keys, "\n"))[1]
+    local line = vim.tbl_filter(
+      function(l)
+        return l:match("%-T prefix%s+" .. vim.pesc(key) .. "%s") or l:match("%-T prefix%s+\\" .. vim.pesc(key) .. "%s")
+      end,
+      vim.split(keys, "\n")
+    )[1]
     H.expect.no_equality(line, nil)
     H.expect.no_equality(line:find("pane_current_path", 1, true), nil)
   end
@@ -87,18 +92,24 @@ end
 T["split really starts in the pane's folder"] = function()
   local dir = vim.uv.fs_realpath(H.tmp)
   tmux("send-keys", "-t", "t", "cd " .. dir, "Enter")
-  wait_for(function() return vim.trim(tmux("display-message", "-p", "-t", "t", "#{pane_current_path}")) == dir end, 5000, "cd")
+  wait_for(
+    function() return vim.trim(tmux("display-message", "-p", "-t", "t", "#{pane_current_path}")) == dir end,
+    5000,
+    "cd"
+  )
   tmux("split-window", "-h", "-t", "t", "-c", "#{pane_current_path}") -- what `prefix |` runs
   H.eq(vim.trim(tmux("display-message", "-p", "-t", "t", "#{pane_current_path}")), dir)
 end
 
 T["copy mode: v selects, y copies to the macOS clipboard"] = function()
   local saved = H.sh({ "pbpaste" })
-  MiniTest.finally(function()
-    vim.system({ "pbcopy" }, { stdin = saved }):wait()
-  end)
+  MiniTest.finally(function() vim.system({ "pbcopy" }, { stdin = saved }):wait() end)
   tmux("send-keys", "-t", "t", "clear; printf 'copy me from tmux\\n'", "Enter")
-  wait_for(function() return tmux("capture-pane", "-p", "-t", "t"):find("copy me from tmux\n", 1, true) ~= nil end, 5000, "output")
+  wait_for(
+    function() return tmux("capture-pane", "-p", "-t", "t"):find("copy me from tmux\n", 1, true) ~= nil end,
+    5000,
+    "output"
+  )
   tmux("copy-mode", "-t", "t")
   tmux("send-keys", "-t", "t", "-X", "search-backward", "copy me from tmux")
   tmux("send-keys", "-t", "t", "-X", "start-of-line")
@@ -134,7 +145,8 @@ end
 T["Ctrl-h/j/k/l are bound by vim-tmux-navigator"] = function()
   local root = tmux("list-keys", "-T", "root")
   for _, key in ipairs({ "C-h", "C-j", "C-k", "C-l" }) do
-    local line = vim.tbl_filter(function(l) return l:match("%-T root%s+" .. vim.pesc(key) .. "%s") end, vim.split(root, "\n"))[1]
+    local line =
+      vim.tbl_filter(function(l) return l:match("%-T root%s+" .. vim.pesc(key) .. "%s") end, vim.split(root, "\n"))[1]
     H.expect.no_equality(line, nil)
     H.expect.no_equality(line:find("select-pane", 1, true), nil)
   end
@@ -144,18 +156,36 @@ T["Ctrl-l / Ctrl-h move between nvim and a tmux pane"] = function()
   local dir = vim.uv.fs_realpath(H.tmp)
   vim.fn.writefile({ "hello" }, dir .. "/nav.txt")
   -- left pane: nvim with this config; right pane: a shell
-  tmux("respawn-pane", "-k", "-t", "t", "-e", "NVIM_V2_TEST=1", "-e", "XDG_STATE_HOME=" .. dir .. "/state",
-    "-c", dir, "nvim -u " .. vim.fn.shellescape(H.init) .. " nav.txt")
+  tmux(
+    "respawn-pane",
+    "-k",
+    "-t",
+    "t",
+    "-e",
+    "NVIM_V2_TEST=1",
+    "-e",
+    "XDG_STATE_HOME=" .. dir .. "/state",
+    "-c",
+    dir,
+    "nvim -u " .. vim.fn.shellescape(H.init) .. " nav.txt"
+  )
   tmux("split-window", "-h", "-t", "t", "-c", dir)
   local function active() return vim.trim(tmux("display-message", "-p", "-t", "t", "#{pane_index}")) end
   tmux("select-pane", "-t", "t.1")
-  wait_for(function() return tmux("capture-pane", "-p", "-t", "t.1"):find("hello", 1, true) ~= nil end, 15000, "nvim to start")
+  wait_for(
+    function() return tmux("capture-pane", "-p", "-t", "t.1"):find("hello", 1, true) ~= nil end,
+    15000,
+    "nvim to start"
+  )
   vim.uv.sleep(500)
   tmux("send-keys", "-t", "t.1", "C-l") -- nvim: TmuxNavigateRight
   wait_for(function() return active() == "2" end, 5000, "move to the right pane")
   -- From the shell, Ctrl-h is handled by the tmux binding. Key bindings need
   -- an attached terminal, so run the bound command with the shell as target.
-  local line = vim.tbl_filter(function(l) return l:match("%-T root%s+C%-h%s") end, vim.split(tmux("list-keys", "-T", "root"), "\n"))[1]
+  local line = vim.tbl_filter(
+    function(l) return l:match("%-T root%s+C%-h%s") end,
+    vim.split(tmux("list-keys", "-T", "root"), "\n")
+  )[1]
   local cmd = line:gsub("^bind%-key%s+%-T root%s+C%-h%s+if%-shell ", "if-shell -t t.2 ")
   local file = dir .. "/ctrl-h.conf"
   vim.fn.writefile({ cmd }, file)

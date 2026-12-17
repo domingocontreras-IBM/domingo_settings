@@ -1,0 +1,75 @@
+# AGENTS.md
+
+Guidance for anyone (person or agent) changing this repo. These are recommendations, but following them keeps the docs, tests, and config from drifting apart.
+
+## What this repo is
+
+A macOS terminal setup: Neovim, tmux, iTerm colors and fonts, and the `nv` shell helper. `install.sh` links it into `$HOME`. The main checkout lives at `~/Github/domingo_settings`, and `~/.config/nvim` points at its `nvim/` folder, so edits there change the editor the owner is using right now.
+
+## Layout
+
+```
+AGENTS.md            this file
+README.md            short intro and setup steps
+KEYMAPS.md           every key; nvim/tests/test_keymaps.lua checks it against the real mappings
+DEPENDENCIES.md      Homebrew packages; nvim/tests/test_dependencies.lua checks they're installed
+TESTING.md           how the suite works, what each test file covers, the manual checklist
+IDEAS.md             possible future work, with a short pitch for each
+Makefile             make lint / make test / make check / make bootstrap
+install.sh           links configs into $HOME, idempotent, backs up what it replaces
+bin/nv.zsh           nv: one nvim per tmux session (sourced from ~/.zshrc)
+codebook/            codebook.example.toml is committed; codebook.toml is the personal, gitignored word list
+fonts/               JetBrainsMono Nerd Font Mono and its license (OFL.txt)
+iterm/               Breadog color preset, the source of the palette
+tmux/.tmux.conf      tmux config (~/.tmux.conf links here)
+.github/workflows/   CI: runs make lint on every PR
+nvim/
+  init.lua           entry point
+  lua/config/        options, keymaps, autocmds, LSP, git, autosave/reload, statusline, tabs, tools
+  lua/plugins/       lazy.nvim specs, one file per area
+  lua/theme/         Breadog colorscheme and palette
+  after/ftplugin/    per-filetype indent (2-space types)
+  colors/            colorscheme entry point
+  lazy-lock.json     exact plugin commits
+  tests/             mini.test suite (helpers, one test_*.lua per area, fixtures/)
+```
+
+## When you change something
+
+| You change | Also update |
+|---|---|
+| Any nvim behavior | A test in `nvim/tests/` that fails without your change. Add to the matching `test_<area>.lua`, or start a new file for a new area. |
+| A keymap (nvim or tmux) | `KEYMAPS.md`, in the matching section. `test_keymaps.lua` and `test_tmux.lua` fail if a mapping and the doc disagree. Every leader mapping needs a `desc`. |
+| A test file or what it covers | The coverage table in `TESTING.md`. Add a manual check there if something can only be verified by eye or with real accounts. |
+| A plugin | Pin it with `version = "^<major>"` when it has release tags, update `nvim/lazy-lock.json`, and keep `test_plugins.lua` passing. Prefer actively maintained plugins. |
+| A language server, linter, or formatter | `nvim/lua/config/tools.lua` (installed by Mason, not Homebrew). |
+| A Homebrew dependency | `DEPENDENCIES.md`, the `brew install` line in `README.md`, and the explanation list. |
+| `bin/nv.zsh` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
+| `tmux/.tmux.conf` | `test_tmux.lua` and the tmux section of `KEYMAPS.md`. |
+| `install.sh` | Keep it safe to re-run: check before appending, back up before replacing. |
+| A file or folder in the layout above | This file. |
+
+## Checks
+
+- `make lint`: stylua formatting, Lua syntax, shell syntax. Takes a few seconds. CI runs it on every PR, and it is a required check.
+- `make test`: the full suite, about two minutes. It needs the local plugins and Mason tools (`make bootstrap`), so CI can't run it.
+- `make check`: both. Run it before opening a PR, and again on the PR's final commit before merging. This is the merge gate for the full suite. There is no git hook on purpose: a two-minute hook on every commit or push gets in the way more than it helps.
+- `make test FILE=nvim/tests/test_git.lua`: one file, while you work.
+
+Tests should never touch the owner's real state. Use `H.tmp` for files, `H.git_repo()` for repos, private tmux servers (`tmux -L`), and `H.dictionary()` for spelling. Tests should not need the network. `TESTING.md` explains how to write tests that don't hang.
+
+## Git and GitHub
+
+- Work on a feature branch, ideally in its own worktree, and open a PR into `main`. `main` requires a PR, an up-to-date branch, and a passing `lint` check. No approvals are required.
+- This personal repo does not use Jira or other ticket IDs. Leave them out of commits, branches, and PRs.
+- Commit messages: a short imperative summary, for example `Fix hD diffing against the tip of main`.
+- PR titles: lowercase, concrete, under about 70 characters, no trailing period. Name the actual change.
+- PR bodies: at most two plain sentences. The first says what was wrong, in the past tense. The second starts with "This PR" and says what changes and what keeps working.
+- Never commit `codebook/codebook.toml`, tokens, work hostnames, internal project names, or anything from `~/.config` outside this repo. Run `gitleaks git` and `gitleaks dir .` before pushing anything new.
+
+## Style
+
+- Lua follows `nvim/.stylua.toml`. Run `stylua --config-path nvim/.stylua.toml nvim` before committing. `nvim/.styluaignore` skips `tests/fixtures/`, whose files must keep their exact formatting.
+- Match the existing patterns: config logic in `lua/config/`, plugin specs in `lua/plugins/`, colors from `lua/theme/palette.lua`.
+- Comments explain only what the code can't, such as a plugin or OS behaving in a surprising way. Don't narrate what the code does.
+- User-facing text (KEYMAPS.md, notifications, `desc` strings) is plain and short.

@@ -422,8 +422,22 @@ function M.load()
 
   -- :terminal buffers use the same 16 colors as iTerm
   local term = {
-    "#362c24", p.red, p.green, p.yellow, p.blue, p.magenta, p.cyan, p.border,
-    p.fg_alt, p.red_br, p.green_br, p.yellow_br, p.blue_br, p.magenta_br, p.cyan_br, p.bg_alt,
+    "#362c24",
+    p.red,
+    p.green,
+    p.yellow,
+    p.blue,
+    p.magenta,
+    p.cyan,
+    p.border,
+    p.fg_alt,
+    p.red_br,
+    p.green_br,
+    p.yellow_br,
+    p.blue_br,
+    p.magenta_br,
+    p.cyan_br,
+    p.bg_alt,
   }
   for i, color in ipairs(term) do
     vim.g["terminal_color_" .. (i - 1)] = color

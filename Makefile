@@ -1,25 +1,37 @@
 NVIM ?= nvim
 MINI_TAG := v0.18.0
-DEPS := tests/.deps
+TESTS := nvim/tests
+DEPS := $(TESTS)/.deps
 # Each run gets its own throwaway state/cache dirs so tests never touch real
 # shada, undo history, or logs. Plugins and Mason tools are read from the real
 # data dir (~/.local/share/nvim), so run `make bootstrap` first on a new machine.
-TMP := $(shell mktemp -d -t nvim-v2-test)
+TMP := $(shell mktemp -d "$${TMPDIR:-/tmp}/nvim-v2-test.XXXXXX")
 TEST_ENV := NVIM_V2_TEST=1 XDG_STATE_HOME=$(TMP)/state XDG_CACHE_HOME=$(TMP)/cache NVIM_V2_TEST_TMP=$(TMP)
-# Hard cap per test file (seconds). Each test case also has a 45s cap (tests/helpers.lua).
+# Hard cap per test file (seconds). Each test case also has a 45s cap (nvim/tests/helpers.lua).
 FILE_TIMEOUT ?= 180
-FILES := $(if $(FILE),$(FILE),$(wildcard tests/test_*.lua))
+FILES := $(if $(FILE),$(FILE),$(wildcard $(TESTS)/test_*.lua))
 # macOS has no `timeout`; perl's alarm kills the run after FILE_TIMEOUT seconds
 RUN_WITH_TIMEOUT := perl -e 'alarm shift; exec @ARGV or die' $(FILE_TIMEOUT)
 
-.PHONY: test deps bootstrap
+.PHONY: test deps bootstrap lint check
 
-## Run the full test suite. Run one file with: make test FILE=tests/test_options.lua
+## Everything a PR must pass before merging: lint, then the full suite.
+check: lint test
+
+## Fast checks, also run by CI: Lua formatting (stylua), Lua syntax, shell syntax.
+STYLUA ?= $(or $(shell command -v stylua),$(HOME)/.local/share/nvim/mason/bin/stylua)
+lint:
+	$(STYLUA) --check --config-path nvim/.stylua.toml nvim
+	$(NVIM) --headless --noplugin -u NONE -l $(TESTS)/syntax_check.lua
+	bash -n install.sh
+	zsh -n bin/nv.zsh
+
+## Run the full test suite. Run one file with: make test FILE=nvim/tests/test_options.lua
 ## Each file runs in its own process so one stuck file can't block the rest.
 test: deps
 	@failed=""; \
 	for f in $(FILES); do \
-		$(TEST_ENV) $(RUN_WITH_TIMEOUT) $(NVIM) --headless --noplugin -u tests/minimal_init.lua \
+		$(TEST_ENV) $(RUN_WITH_TIMEOUT) $(NVIM) --headless --noplugin -u $(TESTS)/minimal_init.lua \
 			-c "lua local ok, err = pcall(function() require('helpers').run('$$f') end); if not ok then io.stderr:write('Test run error: ' .. tostring(err) .. '\n'); vim.cmd('cquit 1') end"; \
 		code=$$?; \
 		if [ $$code -eq 142 ]; then echo "\nTIMEOUT: $$f was killed after $(FILE_TIMEOUT)s"; fi; \

@@ -1,28 +1,33 @@
 # Testing
 
-The config is covered by a [mini.test](https://github.com/nvim-mini/mini.nvim/blob/main/readmes/mini-test.md) suite. Each test case starts a fresh headless child Neovim with the real config (`nvim/init.lua`), drives it with real keystrokes, and checks the result.
+The config is covered by a [mini.test](https://github.com/nvim-mini/mini.nvim/blob/main/readmes/mini-test.md) suite in `nvim/tests/`. Each test case starts a fresh headless child Neovim with the real config (`nvim/init.lua`), drives it with real keystrokes, and checks the result.
 
 ```sh
-make test                              # full suite
-make test FILE=tests/test_options.lua  # one file
+make lint                                   # stylua, Lua syntax, shell syntax (seconds; CI runs this)
+make test                                   # full suite (about two minutes)
+make test FILE=nvim/tests/test_options.lua  # one file
+make check                                  # lint, then the full suite: run before opening and before merging a PR
 ```
 
-- The test runner clones mini.nvim (pinned tag) into `tests/.deps/` on first run.
+- The test runner clones mini.nvim (pinned tag) into `nvim/tests/.deps/` on first run.
 - Each run uses throwaway state and cache dirs under `$TMPDIR`, so tests never touch your shada, undo history or logs.
+- Spelling tests use a throwaway copy of `codebook/codebook.example.toml` (`H.dictionary()`), never your personal `codebook/codebook.toml`.
 - Plugins and Mason tools are read from the real data dir (`~/.local/share/nvim`). On a new machine run `make bootstrap` first.
 - Tests set `NVIM_V2_TEST=1`, which only turns off network actions (plugin and tool auto-installs).
 - Startup time has a 150 ms budget. Going over adds a note to the output but does not fail the run.
+
+## CI and merging
+
+GitHub Actions runs `make lint` on every PR, and `main` requires it to pass. The full suite needs the local plugins, Mason tools, tmux and Homebrew packages, so it runs locally: `make check` on the PR's final commit is the gate before merging.
 
 ## Time limits
 
 A stuck test fails instead of hanging the run:
 
 - Each test file runs in its own nvim process and is killed after 180 s (`make test FILE_TIMEOUT=60` to change it).
-- Each test case's child nvim kills itself after 45 s (`H.case_timeout` in `tests/helpers.lua`).
+- Each test case's child nvim kills itself after 45 s (`H.case_timeout` in `nvim/tests/helpers.lua`).
 - A syntax error in a test file fails immediately.
 - Waits (`H.wait`) poll from the runner side with explicit timeouts, never with a blocking call inside the child.
-
-The full suite currently takes about 100 s.
 
 ## Writing tests that don't hang
 
@@ -31,10 +36,11 @@ The full suite currently takes about 100 s.
 
 ## Layout
 
-- `tests/helpers.lua`: child setup, waiting, fixtures, temp git repos, picker driving
-- `tests/lsp_helpers.lua`: waiting for language servers and diagnostics, Python project fixtures
-- `tests/test_*.lua`: one file per area
-- `tests/fixtures/`: sample projects; `tests/fixtures/expected/` holds the exact output `<leader>cf` must produce
+- `nvim/tests/helpers.lua`: child setup, waiting, fixtures, temp git repos, throwaway dictionaries, picker driving
+- `nvim/tests/lsp_helpers.lua`: waiting for language servers and diagnostics, Python project fixtures
+- `nvim/tests/syntax_check.lua`: the Lua syntax check behind `make lint`
+- `nvim/tests/test_*.lua`: one file per area
+- `nvim/tests/fixtures/`: sample projects; `nvim/tests/fixtures/expected/` holds the exact output `<leader>cf` must produce
 
 ## What's covered
 
@@ -44,7 +50,7 @@ The full suite currently takes about 100 s.
 | `test_options.lua` | IDE-style settings, ui2, line-number toggle, `<Esc>` clears search, 4 vs 2 spaces per file type, `.editorconfig` override |
 | `test_theme.lua` | Palette matches `iterm/Breadog.itermcolors`, contrast ratios for text and signs, no broken highlight links, `:terminal` colors |
 | `test_keymaps.lua` | `KEYMAPS.md` and the real keymaps match in both directions; every leader key has a description |
-| `test_python.lua` | basedpyright/ruff/codebook attach; `.venv` python and ruff are used (Mason ruff otherwise); diagnostics; `pyproject.toml` rules; `<leader>cf` output; saving never formats; `<leader>gd`; add-to-dictionary; completion popup without snippets |
+| `test_python.lua` | basedpyright/ruff/codebook attach; `.venv` python and ruff are used (Mason ruff otherwise); diagnostics; `pyproject.toml` rules; `<leader>cf` output; saving never formats; `<leader>gd`; add-to-dictionary; a missing dictionary is created from the example; completion popup without snippets |
 | `test_languages.lua` | Servers attach and treesitter highlights for YAML, JSON, TOML, Markdown, Terraform, Dockerfile, compose, bash, Lua; formatter output per file type; hadolint; dictionary words; all Mason tools and parsers installed |
 | `test_ui.lua` | Picker (files without gitignored, grep, preview layout, code-action menu), file tree (toggle, dotfiles, dimmed gitignored, follow file, tree keys, `v` split, new file, outside changes, `nvim .`), tabs, statusline, which-key, autopairs, indent guides, sticky scroll, CSV |
 | `test_git.lua` | Gutter signs and colors, untracked files, blame text including "Not Committed Yet", blame toggle, `]h`/`[h`, preview and reset, changed-files list, diff view and colors, statusline git info, octo setup |
@@ -59,8 +65,8 @@ Tests that touch the outside world clean up after themselves: tmux tests use pri
 ## Updating plugins
 
 1. `:Lazy update` inside nvim (moves tagged plugins to the newest release within their major version).
-2. `make test`.
-3. If a formatter's output changed on purpose (e.g. a new ruff version), regenerate the files in `tests/fixtures/expected/` and review the diff before committing.
+2. `make check`.
+3. If a formatter's output changed on purpose (e.g. a new ruff version), regenerate the files in `nvim/tests/fixtures/expected/` and review the diff before committing.
 4. Commit `nvim/lazy-lock.json`.
 
 ## Manual checks

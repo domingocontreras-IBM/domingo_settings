@@ -70,7 +70,11 @@ end
 
 T["gutter colors: green added, blue changed, red deleted"] = function()
   local p = dofile(H.repo .. "/nvim/lua/theme/palette.lua")
-  local fg = function(g) return child.lua_get(string.format("string.format('#%%06x', vim.api.nvim_get_hl(0, { name = %q, link = false }).fg)", g)) end
+  local fg = function(g)
+    return child.lua_get(
+      string.format("string.format('#%%06x', vim.api.nvim_get_hl(0, { name = %q, link = false }).fg)", g)
+    )
+  end
   H.eq(fg("GitSignsAdd"), p.green_br)
   H.eq(fg("GitSignsChange"), p.blue_br)
   H.eq(fg("GitSignsDelete"), p.red_br)
@@ -121,7 +125,11 @@ T["<leader>hp previews and <leader>hr undoes a change"] = function()
   open_app()
   child.api.nvim_win_set_cursor(0, { 2, 0 })
   child.type_keys(" hp")
-  H.wait(child, [[#vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()) > 0]], 5000)
+  H.wait(
+    child,
+    [[#vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()) > 0]],
+    5000
+  )
   child.cmd("wincmd p")
   child.cmd("fclose!")
   child.api.nvim_win_set_cursor(0, { 2, 0 })
@@ -134,10 +142,14 @@ T["<leader>hc lists changed and untracked files without a preview"] = function()
   child.cmd("edit README.md")
   child.type_keys(" hc")
   H.wait(child, "vim.bo.filetype == 'fzf'", 10000)
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     local t = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
     return t:find("app.py", 1, true) and t:find("untracked.txt", 1, true)
-  end)()]], 10000)
+  end)()]],
+    10000
+  )
   local text = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   H.eq(text:find("README.md", 1, true), nil) -- unchanged files are not listed
   local floats = child.lua_get([[#vim.tbl_filter(function(w)
@@ -152,13 +164,17 @@ T["<leader>hd opens the diff view with the changed files"] = function()
   child.cmd("edit README.md")
   child.type_keys(" hd")
   H.wait(child, "vim.fn.tabpagenr('$') == 2", 10000)
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
       local b = vim.api.nvim_win_get_buf(w)
       local t = table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "\n")
       if t:find("app.py", 1, true) and t:find("untracked.txt", 1, true) then return true end
     end
-  end)()]], 10000)
+  end)()]],
+    10000
+  )
   H.eq(H.problems(child), {})
 end
 
@@ -166,7 +182,11 @@ T["diff view uses the theme's diff colors"] = function()
   child.cmd("CodeDiff")
   H.wait(child, "vim.fn.tabpagenr('$') == 2", 10000)
   local p = dofile(H.repo .. "/nvim/lua/theme/palette.lua")
-  local bg = function(g) return child.lua_get(string.format("string.format('#%%06x', vim.api.nvim_get_hl(0, { name = %q, link = false }).bg or 0)", g)) end
+  local bg = function(g)
+    return child.lua_get(
+      string.format("string.format('#%%06x', vim.api.nvim_get_hl(0, { name = %q, link = false }).bg or 0)", g)
+    )
+  end
   H.eq(bg("CodeDiffLineInsert"), p.add_bg)
   H.eq(bg("CodeDiffCharInsert"), p.add_bg_strong)
   H.eq(bg("CodeDiffCharDelete"), p.delete_bg_strong)

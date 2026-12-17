@@ -37,9 +37,12 @@ function M.keymaps()
   map("n", "<leader>hr", gs("reset_hunk"), { desc = "Undo change (reset hunk)" })
   map("n", "<leader>hb", gs("toggle_current_line_blame"), { desc = "Toggle inline blame" })
   map("n", "<leader>hB", gs("blame_line", { full = true }), { desc = "Blame popup (full commit)" })
-  map("n", "<leader>hc", function()
-    require("fzf-lua").git_status({ previewer = false, winopts = { height = 0.5, width = 0.6 } })
-  end, { desc = "Changed files" })
+  map(
+    "n",
+    "<leader>hc",
+    function() require("fzf-lua").git_status({ previewer = false, winopts = { height = 0.5, width = 0.6 } }) end,
+    { desc = "Changed files" }
+  )
   map("n", "<leader>hd", "<cmd>CodeDiff<cr>", { desc = "Review changes (diff view)" })
   map("n", "<leader>hD", function()
     vim.ui.input({ prompt = "Diff against (branch, tag, commit): ", default = "main" }, function(ref)

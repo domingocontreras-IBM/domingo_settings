@@ -23,8 +23,6 @@ T["every brew dependency is on PATH"] = function()
   H.eq(missing, {})
 end
 
-T["neovim is 0.12 or newer"] = function()
-  H.eq(vim.fn.has("nvim-0.12"), 1)
-end
+T["neovim is 0.12 or newer"] = function() H.eq(vim.fn.has("nvim-0.12"), 1) end
 
 return T

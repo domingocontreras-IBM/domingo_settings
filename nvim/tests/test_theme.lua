@@ -13,7 +13,9 @@ local function lum(hex)
 end
 local function contrast(a, b)
   local la, lb = lum(a), lum(b)
-  if la < lb then la, lb = lb, la end
+  if la < lb then
+    la, lb = lb, la
+  end
   return (la + 0.05) / (lb + 0.05)
 end
 
@@ -59,9 +61,21 @@ T["palette matches the iTerm Breadog preset"] = function()
   -- p.search and p.link come from the iTerm profile (find highlight and link
   -- color), which the preset file does not store
   local ansi = {
-    [1] = "red", [2] = "green", [3] = "yellow", [4] = "blue", [5] = "magenta", [6] = "cyan",
-    [7] = "border", [8] = "fg_alt", [9] = "red_br", [10] = "green_br", [11] = "yellow_br",
-    [12] = "blue_br", [13] = "magenta_br", [14] = "cyan_br", [15] = "bg_alt",
+    [1] = "red",
+    [2] = "green",
+    [3] = "yellow",
+    [4] = "blue",
+    [5] = "magenta",
+    [6] = "cyan",
+    [7] = "border",
+    [8] = "fg_alt",
+    [9] = "red_br",
+    [10] = "green_br",
+    [11] = "yellow_br",
+    [12] = "blue_br",
+    [13] = "magenta_br",
+    [14] = "cyan_br",
+    [15] = "bg_alt",
   }
   for i, key in pairs(ansi) do
     H.eq({ i, p[key] }, { i, iterm[string.format("Ansi %d Color", i)] })
@@ -77,13 +91,28 @@ end
 -- gutter signs and UI marks 3:1 (WCAG non-text contrast).
 T["text contrast"] = MiniTest.new_set({
   parametrize = {
-    { "Normal", 7 }, { "CursorLineNr", 7 }, { "Comment", 4.5 },
-    { "String", 4.5 }, { "Function", 4.5 }, { "Keyword", 4.5 }, { "Type", 4.5 },
-    { "Number", 4.5 }, { "@variable.builtin", 4.5 }, { "@variable.parameter", 4.5 },
-    { "DiagnosticError", 4.5 }, { "DiagnosticWarn", 4.5 }, { "DiagnosticInfo", 4.5 }, { "DiagnosticHint", 4.5 },
-    { "ErrorMsg", 4.5 }, { "WarningMsg", 4.5 }, { "Directory", 4.5 },
-    { "GitSignsAdd", 3 }, { "GitSignsChange", 3 }, { "GitSignsDelete", 3 },
-    { "DiagnosticSignError", 3 }, { "DiagnosticSignWarn", 3 },
+    { "Normal", 7 },
+    { "CursorLineNr", 7 },
+    { "Comment", 4.5 },
+    { "String", 4.5 },
+    { "Function", 4.5 },
+    { "Keyword", 4.5 },
+    { "Type", 4.5 },
+    { "Number", 4.5 },
+    { "@variable.builtin", 4.5 },
+    { "@variable.parameter", 4.5 },
+    { "DiagnosticError", 4.5 },
+    { "DiagnosticWarn", 4.5 },
+    { "DiagnosticInfo", 4.5 },
+    { "DiagnosticHint", 4.5 },
+    { "ErrorMsg", 4.5 },
+    { "WarningMsg", 4.5 },
+    { "Directory", 4.5 },
+    { "GitSignsAdd", 3 },
+    { "GitSignsChange", 3 },
+    { "GitSignsDelete", 3 },
+    { "DiagnosticSignError", 3 },
+    { "DiagnosticSignWarn", 3 },
   },
 })
 

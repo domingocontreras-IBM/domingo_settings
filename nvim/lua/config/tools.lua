@@ -21,8 +21,19 @@ table.sort(M.mason)
 
 -- Language servers enabled with vim.lsp.enable (nvim-lspconfig names)
 M.servers = {
-  "basedpyright", "ruff", "codebook", "lua_ls", "terraformls", "tflint",
-  "yamlls", "jsonls", "taplo", "marksman", "dockerls", "docker_compose_language_service", "bashls",
+  "basedpyright",
+  "ruff",
+  "codebook",
+  "lua_ls",
+  "terraformls",
+  "tflint",
+  "yamlls",
+  "jsonls",
+  "taplo",
+  "marksman",
+  "dockerls",
+  "docker_compose_language_service",
+  "bashls",
 }
 
 return M

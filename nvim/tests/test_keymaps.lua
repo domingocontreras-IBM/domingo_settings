@@ -25,9 +25,7 @@ local function parse_doc()
   return rows
 end
 
-T["KEYMAPS.md has entries"] = function()
-  H.expect.no_equality(#parse_doc(), 0)
-end
+T["KEYMAPS.md has entries"] = function() H.expect.no_equality(#parse_doc(), 0) end
 
 T["every documented keymap exists with the documented description"] = function()
   local problems = {}
@@ -39,7 +37,10 @@ T["every documented keymap exists with the documented description"] = function()
     if m == nil or m == vim.NIL then
       table.insert(problems, string.format("missing: %s (%s) [%s]", row.keys, row.mode, row.section))
     elseif m.desc ~= row.action then
-      table.insert(problems, string.format("%s (%s): doc says %q, mapping says %q", row.keys, row.mode, row.action, tostring(m.desc)))
+      table.insert(
+        problems,
+        string.format("%s (%s): doc says %q, mapping says %q", row.keys, row.mode, row.action, tostring(m.desc))
+      )
     end
   end
   H.eq(problems, {})

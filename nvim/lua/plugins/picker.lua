@@ -27,7 +27,11 @@ return {
       { "<leader>fS", fzf("lsp_live_workspace_symbols"), desc = "Symbols in project" },
       { "<leader>fR", fzf("resume"), desc = "Resume last search" },
       -- LSP lists in the picker (scroll results with a preview)
-      { "<leader>gr", fzf("lsp_references", { ignore_current_line = true, includeDeclaration = false }), desc = "Find references (usages)" },
+      {
+        "<leader>gr",
+        fzf("lsp_references", { ignore_current_line = true, includeDeclaration = false }),
+        desc = "Find references (usages)",
+      },
       { "<leader>gi", fzf("lsp_implementations"), desc = "Go to implementation" },
     },
     opts = {

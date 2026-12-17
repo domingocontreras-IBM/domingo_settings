@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Links the v2 setup into $HOME. Safe to re-run.
-#   ~/.config/nvim  -> v2/nvim
-#   ~/.tmux.conf    -> v2/tmux/.tmux.conf
-#   ~/.zshrc        gets one `source` line for bin/nv.zsh (appended once)
+# Links this repo's configs into $HOME. Safe to re-run.
+#   ~/.config/nvim  -> nvim/
+#   ~/.tmux.conf    -> tmux/.tmux.conf
+#   ~/.zshrc        gets a `source` line for bin/nv.zsh and `alias nvim=nv` (appended once)
 #   ~/Library/Fonts gets JetBrainsMono Nerd Font Mono if missing
 #
-# Anything replaced is moved to ~/.v2-backup-<timestamp>/, and a restore.sh is
-# written there that puts the previous files/links back.
+# Anything replaced is moved to ~/.domingo_settings-backup-<timestamp>/, and a
+# restore.sh is written there that puts the previous files/links back.
 set -euo pipefail
 
-V2="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKUP="$HOME/.v2-backup-$(date +%Y%m%d%H%M%S)"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP="$HOME/.domingo_settings-backup-$(date +%Y%m%d%H%M%S)"
 
 backup() {
   local dest="$1"
@@ -48,19 +48,19 @@ link() {
 }
 
 echo "Linking configs"
-link "$V2/nvim" "$HOME/.config/nvim"
-link "$V2/tmux/.tmux.conf" "$HOME/.tmux.conf"
+link "$REPO/nvim" "$HOME/.config/nvim"
+link "$REPO/tmux/.tmux.conf" "$HOME/.tmux.conf"
 
 echo "Shell helper"
-MARKER="# v2: nv helper (open files in this tmux session's nvim)"
-if [ -f "$V2/bin/nv.zsh" ]; then
+MARKER="# domingo_settings: nv helper (open files in this tmux session's nvim)"
+if [ -f "$REPO/bin/nv.zsh" ]; then
   if grep -qF "$MARKER" "$HOME/.zshrc" 2>/dev/null; then
     echo "ok   ~/.zshrc already sources bin/nv.zsh"
   else
-    printf '\n%s\n[[ -f "%s/bin/nv.zsh" ]] && source "%s/bin/nv.zsh"\n' "$MARKER" "$V2" "$V2" >>"$HOME/.zshrc"
+    printf '\n%s\n[[ -f "%s/bin/nv.zsh" ]] && source "%s/bin/nv.zsh"\n' "$MARKER" "$REPO" "$REPO" >>"$HOME/.zshrc"
     echo "add  source line to ~/.zshrc"
   fi
-  ALIAS_MARKER="# v2: \`nvim\` reuses this tmux session's nvim"
+  ALIAS_MARKER="# domingo_settings: \`nvim\` reuses this tmux session's nvim"
   if grep -qF "$ALIAS_MARKER" "$HOME/.zshrc" 2>/dev/null; then
     echo "ok   ~/.zshrc already has alias nvim=nv"
   else
@@ -72,7 +72,7 @@ else
 fi
 
 echo "Fonts"
-for f in "$V2"/fonts/*.ttf; do
+for f in "$REPO"/fonts/*.ttf; do
   name="$(basename "$f")"
   if [ -f "$HOME/Library/Fonts/$name" ]; then
     echo "ok   $name"

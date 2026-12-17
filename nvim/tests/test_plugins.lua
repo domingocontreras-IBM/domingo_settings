@@ -29,9 +29,7 @@ local function plugins()
   ]])
 end
 
-local function git(dir, ...)
-  return vim.trim(H.sh(vim.list_extend({ "git", "-C", dir }, { ... })))
-end
+local function git(dir, ...) return vim.trim(H.sh(vim.list_extend({ "git", "-C", dir }, { ... }))) end
 
 T["every plugin is at its lazy-lock.json commit"] = function()
   local lock = vim.json.decode(table.concat(vim.fn.readfile(H.repo .. "/nvim/lazy-lock.json"), "\n"))
@@ -54,7 +52,9 @@ T["plugins with release tags are pinned to a release"] = function()
   local problems = {}
   for name, p in pairs(plugins()) do
     if p.version then
-      local tag = vim.system({ "git", "-C", p.dir, "describe", "--tags", "--exact-match", "HEAD" }, { text = true }):wait()
+      local tag = vim
+        .system({ "git", "-C", p.dir, "describe", "--tags", "--exact-match", "HEAD" }, { text = true })
+        :wait()
       if tag.code ~= 0 then table.insert(problems, name .. " (" .. p.version .. "): HEAD is not a release tag") end
     elseif not tracks_branch[name] and name ~= "lazy.nvim" then
       table.insert(problems, name .. ": no version pin and not in the tracks_branch list")
@@ -71,9 +71,20 @@ T["lazy.nvim itself is on a release"] = function()
 end
 
 T["the old config's replaced plugins are gone"] = function()
-  local gone = { "Comment.nvim", "nvim-cmp", "LuaSnip", "none-ls.nvim", "telescope.nvim", "nvim-tmux-navigation", "lualine.nvim", "catppuccin" }
+  local gone = {
+    "Comment.nvim",
+    "nvim-cmp",
+    "LuaSnip",
+    "none-ls.nvim",
+    "telescope.nvim",
+    "nvim-tmux-navigation",
+    "lualine.nvim",
+    "catppuccin",
+  }
   local installed = plugins()
-  for _, name in ipairs(gone) do H.eq({ name, installed[name] }, { name, nil }) end
+  for _, name in ipairs(gone) do
+    H.eq({ name, installed[name] }, { name, nil })
+  end
 end
 
 return T

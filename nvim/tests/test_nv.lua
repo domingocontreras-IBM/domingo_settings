@@ -5,16 +5,21 @@ local T = MiniTest.new_set()
 
 local server, dir, sockdir
 
-local function tmux(...)
-  return H.sh(vim.list_extend({ "tmux", "-L", server, "-f", "/dev/null" }, { ... }))
-end
+local function tmux(...) return H.sh(vim.list_extend({ "tmux", "-L", server, "-f", "/dev/null" }, { ... })) end
 
 local function nv_cmd(args)
   -- the shell a user would have: zsh with nv.zsh sourced
-  return string.format("zsh -fc %s", vim.fn.shellescape(string.format(
-    "source %s; cd %s; nv %s; sleep 30",
-    vim.fn.shellescape(H.repo .. "/bin/nv.zsh"), vim.fn.shellescape(dir), args
-  )))
+  return string.format(
+    "zsh -fc %s",
+    vim.fn.shellescape(
+      string.format(
+        "source %s; cd %s; nv %s; sleep 30",
+        vim.fn.shellescape(H.repo .. "/bin/nv.zsh"),
+        vim.fn.shellescape(dir),
+        args
+      )
+    )
+  )
 end
 
 local function socket() return sockdir .. "/nvim-v2-demo.sock" end
@@ -39,6 +44,13 @@ local function nvim_pids()
   return vim.tbl_filter(function(l) return l ~= "" end, vim.split(res.stdout or "", "\n"))
 end
 
+-- Run a zsh -f script with nv.zsh sourced first; returns trimmed stdout.
+local function zsh_with_nv(script, env)
+  local source = "source " .. vim.fn.shellescape(H.repo .. "/bin/nv.zsh") .. "; "
+  local res = vim.system({ "zsh", "-fc", source .. script }, { text = true, env = env }):wait()
+  return vim.trim(res.stdout or "")
+end
+
 T = MiniTest.new_set({
   hooks = {
     pre_case = function()
@@ -60,20 +72,37 @@ T = MiniTest.new_set({
 
 local env = function()
   return {
-    "-e", "NVIM_V2_TEST=1",
-    "-e", "NV_SOCKET_DIR=" .. sockdir,
-    "-e", "XDG_STATE_HOME=" .. H.tmp .. "/state",
+    "-e",
+    "NVIM_V2_TEST=1",
+    "-e",
+    "NV_SOCKET_DIR=" .. sockdir,
+    "-e",
+    "XDG_STATE_HOME=" .. H.tmp .. "/state",
   }
 end
 
 T["first nv starts nvim listening on the session socket"] = function()
-  tmux(unpack(vim.list_extend({ "new-session", "-d", "-s", "demo", "-x", "160", "-y", "40" }, vim.list_extend(env(), { nv_cmd("a.txt") }))))
+  tmux(
+    unpack(
+      vim.list_extend(
+        { "new-session", "-d", "-s", "demo", "-x", "160", "-y", "40" },
+        vim.list_extend(env(), { nv_cmd("a.txt") })
+      )
+    )
+  )
   wait_for(function() return remote_expr("1") == "1" end, 15000, "nvim socket")
   H.eq(remote_expr("expand('%:t')"), "a.txt")
 end
 
 T["second nv opens the file in the same nvim and focuses its pane"] = function()
-  tmux(unpack(vim.list_extend({ "new-session", "-d", "-s", "demo", "-x", "160", "-y", "40" }, vim.list_extend(env(), { nv_cmd("a.txt") }))))
+  tmux(
+    unpack(
+      vim.list_extend(
+        { "new-session", "-d", "-s", "demo", "-x", "160", "-y", "40" },
+        vim.list_extend(env(), { nv_cmd("a.txt") })
+      )
+    )
+  )
   wait_for(function() return remote_expr("1") == "1" end, 15000, "nvim socket")
   local nvim_pane = remote_expr("get(g:, 'nv_tmux_pane', '')")
   H.expect.no_equality(nvim_pane, "")
@@ -83,32 +112,36 @@ T["second nv opens the file in the same nvim and focuses its pane"] = function()
 
   H.eq(remote_expr("expand('%:t')"), "b.txt")
   H.eq(#nvim_pids(), 1) -- still a single nvim
-  wait_for(function() return vim.trim(tmux("display-message", "-p", "-t", "demo", "#{pane_id}")) == nvim_pane end, 5000, "focus on nvim pane")
+  wait_for(
+    function() return vim.trim(tmux("display-message", "-p", "-t", "demo", "#{pane_id}")) == nvim_pane end,
+    5000,
+    "focus on nvim pane"
+  )
 end
 
 T["a stale socket from a crashed nvim is replaced"] = function()
   vim.fn.writefile({}, socket()) -- a leftover non-socket file at that path
-  tmux(unpack(vim.list_extend({ "new-session", "-d", "-s", "demo", "-x", "160", "-y", "40" }, vim.list_extend(env(), { nv_cmd("a.txt") }))))
+  tmux(
+    unpack(
+      vim.list_extend(
+        { "new-session", "-d", "-s", "demo", "-x", "160", "-y", "40" },
+        vim.list_extend(env(), { nv_cmd("a.txt") })
+      )
+    )
+  )
   wait_for(function() return remote_expr("1") == "1" end, 15000, "nvim socket")
 end
 
 T["outside tmux nv is plain nvim"] = function()
-  local res = vim.system({ "zsh", "-fc", string.format(
-    "unset TMUX; source %s; nv --headless -u NONE +'lua io.stdout:write(vim.v.servername:find(\"nvim%%-v2\") and \"shared\" or \"plain\")' +qa",
-    vim.fn.shellescape(H.repo .. "/bin/nv.zsh")
-  ) }, { text = true }):wait()
-  H.eq(res.stdout, "plain")
+  local probe = [[+'lua io.stdout:write(vim.v.servername:find("nvim%-v2") and "shared" or "plain")']]
+  H.eq(zsh_with_nv("unset TMUX; nv --headless -u NONE " .. probe .. " +qa"), "plain")
 end
-
 
 -- Long tmux session names must not produce a socket path over the macOS limit
 T["socket path stays under the 104-char limit"] = function()
-  local res = vim.system({ "zsh", "-fc", string.format(
-    "source %s; tmux() { print -r -- %s }; TMUX=x; _nv_socket",
-    vim.fn.shellescape(H.repo .. "/bin/nv.zsh"),
-    string.rep("very-long-session-name-", 6)
-  ) }, { text = true, env = { TMPDIR = "/var/folders/ab/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/T/" } }):wait()
-  local sock = vim.trim(res.stdout)
+  local long_name = string.rep("very-long-session-name-", 6)
+  local macos_tmpdir = "/var/folders/ab/" .. string.rep("x", 30) .. "/T/" -- same length as a real one
+  local sock = zsh_with_nv("tmux() { print -r -- " .. long_name .. " }; TMUX=x; _nv_socket", { TMPDIR = macos_tmpdir })
   H.eq(#sock <= 104, true)
   H.expect.no_equality(sock:find("nvim-v2-", 1, true), nil)
 end

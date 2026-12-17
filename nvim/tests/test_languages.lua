@@ -3,10 +3,12 @@ local L = require("lsp_helpers")
 local child = H.new_child()
 
 local dir
+local extra_words = { "zorblax", "quuxify" }
 local T = MiniTest.new_set({
   hooks = {
     pre_case = function()
       dir = H.fixture("languages")
+      H.dictionary(extra_words)
       child.setup({ cwd = dir })
     end,
     post_once = child.stop,
@@ -37,8 +39,14 @@ end
 
 T["treesitter highlighting is active"] = MiniTest.new_set({
   parametrize = {
-    { "sample.yaml" }, { "sample.json" }, { "sample.toml" }, { "README.md" }, { "main.tf" },
-    { "Dockerfile" }, { "script.sh" }, { "sample.lua" },
+    { "sample.yaml" },
+    { "sample.json" },
+    { "sample.toml" },
+    { "README.md" },
+    { "main.tf" },
+    { "Dockerfile" },
+    { "script.sh" },
+    { "sample.lua" },
   },
 })
 
@@ -49,14 +57,19 @@ end
 
 T["<leader>cf formats with the expected tool"] = MiniTest.new_set({
   parametrize = {
-    { "sample.yaml" }, { "sample.json" }, { "README.md" }, { "sample.toml" },
-    { "main.tf" }, { "script.sh" }, { "sample.lua" },
+    { "sample.yaml" },
+    { "sample.json" },
+    { "README.md" },
+    { "sample.toml" },
+    { "main.tf" },
+    { "script.sh" },
+    { "sample.lua" },
   },
 })
 
 T["<leader>cf formats with the expected tool"]["for file"] = function(file)
   open(file)
-  H.format_and_expect(child, H.repo .. "/tests/fixtures/expected/" .. file)
+  H.format_and_expect(child, H.tests .. "/fixtures/expected/" .. file)
 end
 
 T["hadolint lints Dockerfiles"] = function()
@@ -70,7 +83,7 @@ T["spelling is checked in Markdown"] = function()
 end
 
 T["the global dictionary words are accepted"] = function()
-  local words = { "kiro" }
+  local words = { "Zorblax", "quuxify", "kiro" } -- added by H.dictionary, plus one from the example file
   vim.fn.writefile({ "# Notes", "", "We recieve " .. table.concat(words, " ") .. " here." }, dir .. "/words.md")
   open("words.md")
   L.wait_diagnostic(child, "codebook", "recieve")

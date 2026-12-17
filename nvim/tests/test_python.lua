@@ -7,8 +7,7 @@ local T = MiniTest.new_set({
   hooks = {
     pre_case = function()
       -- Spell-check "Add to dictionary" writes go to a throwaway copy
-      vim.env.V2_CODEBOOK_CONFIG = H.tmp .. "/codebook-" .. vim.uv.hrtime() .. ".toml"
-      vim.fn.writefile(vim.fn.readfile(H.repo .. "/codebook/codebook.toml"), vim.env.V2_CODEBOOK_CONFIG)
+      H.dictionary()
     end,
     post_once = child.stop,
   },
@@ -79,7 +78,7 @@ end
 
 T["<leader>cf runs ruff fix, import sort and format"] = function()
   open(L.python_project({ fake_ruff = true }))
-  H.format_and_expect(child, H.repo .. "/tests/fixtures/expected/main.py")
+  H.format_and_expect(child, H.tests .. "/fixtures/expected/main.py")
   local calls = table.concat(vim.fn.readfile(root .. "/ruff-calls.log"), "\n")
   H.expect.no_equality(calls:find("check %-%-fix"), nil) -- used the project's ruff
 end
@@ -114,8 +113,18 @@ T["spelling: Add to dictionary writes to the global dictionary only"] = function
       filter = function(a) return a.title:find("to dictionary", 1, true) ~= nil end,
     })
   ]])
-  H.wait(child, string.format("table.concat(vim.fn.readfile(%q), '\\n'):find('recieve') ~= nil", vim.env.V2_CODEBOOK_CONFIG), 10000)
+  H.wait(
+    child,
+    string.format("table.concat(vim.fn.readfile(%q), '\\n'):find('recieve') ~= nil", vim.env.V2_CODEBOOK_CONFIG),
+    10000
+  )
   H.eq(vim.fn.filereadable(root .. "/codebook.toml"), 0)
+end
+
+T["spelling: a missing dictionary is created from the example"] = function()
+  vim.env.V2_CODEBOOK_CONFIG = string.format("%s/fresh-%d/codebook.toml", H.tmp, vim.uv.hrtime())
+  child.setup()
+  H.eq(vim.fn.readfile(vim.env.V2_CODEBOOK_CONFIG), vim.fn.readfile(H.repo .. "/codebook/codebook.example.toml"))
 end
 
 T["diagnostics: signs and virtual lines on the cursor line only"] = function()

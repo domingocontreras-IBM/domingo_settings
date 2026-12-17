@@ -48,7 +48,10 @@ return {
         ruff_format = { command = ruff_command },
         -- 2-space Lua / 4-space shell, unless the project configures its own style
         stylua = {
-          prepend_args = unless_config({ "stylua.toml", ".stylua.toml", ".editorconfig" }, { "--indent-type", "Spaces", "--indent-width", "2" }),
+          prepend_args = unless_config(
+            { "stylua.toml", ".stylua.toml", ".editorconfig" },
+            { "--indent-type", "Spaces", "--indent-width", "2" }
+          ),
         },
         shfmt = { prepend_args = unless_config({ ".editorconfig" }, { "-i", "4", "-ci" }) },
       },

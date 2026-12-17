@@ -47,11 +47,24 @@ vim.lsp.config("ruff", {
 -- Spelling ----------------------------------------------------------------------
 -- codebook: one global dictionary in this repo (codebook/codebook.toml). Both
 -- config paths point at it so "Add to dictionary" never creates per-project files.
-local dictionary = vim.env.V2_CODEBOOK_CONFIG
-  or vim.fs.joinpath(vim.fs.dirname(vim.g.config_root), "codebook", "codebook.toml")
+-- The word list is personal and gitignored; a fresh clone starts from the example.
+local codebook_dir = vim.fs.joinpath(vim.fs.dirname(vim.g.config_root), "codebook")
+local dictionary = vim.env.V2_CODEBOOK_CONFIG or vim.fs.joinpath(codebook_dir, "codebook.toml")
+if not vim.uv.fs_stat(dictionary) then
+  vim.fn.mkdir(vim.fs.dirname(dictionary), "p")
+  vim.uv.fs_copyfile(vim.fs.joinpath(codebook_dir, "codebook.example.toml"), dictionary)
+end
 vim.lsp.config("codebook", {
   filetypes = {
-    "python", "lua", "markdown", "text", "toml", "yaml", "sh", "bash", "gitcommit",
+    "python",
+    "lua",
+    "markdown",
+    "text",
+    "toml",
+    "yaml",
+    "sh",
+    "bash",
+    "gitcommit",
   },
   init_options = {
     globalConfigPath = dictionary,

@@ -1,0 +1,5 @@
+# Global spelling dictionary for codebook (used for every project).
+# On first start, nvim copies this file to codebook/codebook.toml, which is
+# gitignored. "Add to dictionary" (<leader>ca on a flagged word) appends there.
+dictionaries = ["en_us"]
+words = ["kiro"]

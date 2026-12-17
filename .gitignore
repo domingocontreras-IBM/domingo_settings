@@ -1,2 +1,4 @@
-tests/.deps/
+nvim/tests/.deps/
 .DS_Store
+# Personal word list; codebook/codebook.example.toml is the committed starting point
+codebook/codebook.toml

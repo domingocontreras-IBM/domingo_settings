@@ -1,7 +1,8 @@
--- Shared helpers for the v2 config test suite (mini.test).
+-- Shared helpers for the config test suite (mini.test).
 local H = {}
 
 H.repo = vim.fn.getcwd()
+H.tests = H.repo .. "/nvim/tests"
 H.init = H.repo .. "/nvim/init.lua"
 H.tmp = vim.uv.fs_realpath(vim.env.NVIM_V2_TEST_TMP or vim.fn.tempname()) or vim.env.NVIM_V2_TEST_TMP
 H.expect = MiniTest.expect
@@ -27,7 +28,7 @@ function H.run(file)
     if file and file ~= "" then return MiniTest.run_file(file) end
     MiniTest.run({
       collect = {
-        find_files = function() return vim.fn.globpath("tests", "test_*.lua", true, true) end,
+        find_files = function() return vim.fn.globpath(H.tests, "test_*.lua", true, true) end,
       },
     })
   end)
@@ -46,14 +47,18 @@ function H.new_child()
 
   child.setup = function(opts)
     opts = opts or {}
+    if not vim.env.V2_CODEBOOK_CONFIG then H.dictionary() end
     local watchdog = string.format(
       "lua vim.defer_fn(function() io.stderr:write('test child timed out\\n'); os.exit(3) end, %d)",
       opts.timeout or H.case_timeout
     )
     local args = {
-      "--cmd", string.format("set lines=%d columns=%d", opts.lines or 40, opts.columns or 160),
-      "--cmd", capture,
-      "--cmd", watchdog,
+      "--cmd",
+      string.format("set lines=%d columns=%d", opts.lines or 40, opts.columns or 160),
+      "--cmd",
+      capture,
+      "--cmd",
+      watchdog,
     }
     if opts.cwd then vim.list_extend(args, { "--cmd", "cd " .. vim.fn.fnameescape(opts.cwd) }) end
     vim.list_extend(args, { "-u", H.init })
@@ -79,9 +84,7 @@ function H.wait(child, expr, timeout)
   local deadline = vim.uv.now() + timeout
   while true do
     if child.lua(check) then return end
-    if vim.uv.now() > deadline then
-      error(string.format("Timed out after %dms waiting for: %s", timeout, expr), 2)
-    end
+    if vim.uv.now() > deadline then error(string.format("Timed out after %dms waiting for: %s", timeout, expr), 2) end
     vim.uv.sleep(25)
     vim.uv.update_time()
   end
@@ -106,9 +109,26 @@ end
 function H.fixture(name)
   local dest = string.format("%s/fixtures/%s-%d", H.tmp, name, vim.uv.hrtime())
   vim.fn.mkdir(vim.fn.fnamemodify(dest, ":h"), "p")
-  local res = vim.system({ "cp", "-R", H.repo .. "/tests/fixtures/" .. name, dest }):wait()
+  local res = vim.system({ "cp", "-R", H.tests .. "/fixtures/" .. name, dest }):wait()
   assert(res.code == 0, res.stderr)
   return dest
+end
+
+--- Point codebook at a throwaway dictionary (the example file plus `words`),
+--- so tests never read or write the personal codebook/codebook.toml.
+--- Call before child.setup(); the child inherits the environment.
+function H.dictionary(words)
+  local path = string.format("%s/codebook-%d.toml", H.tmp, vim.uv.hrtime())
+  local lines = vim.fn.readfile(H.repo .. "/codebook/codebook.example.toml")
+  if words and #words > 0 then
+    local quoted = vim.tbl_map(function(w) return string.format("%q", w) end, words)
+    for i, line in ipairs(lines) do
+      if line:match("^words") then lines[i] = line:gsub("%]%s*$", ", " .. table.concat(quoted, ", ") .. "]") end
+    end
+  end
+  vim.fn.writefile(lines, path)
+  vim.env.V2_CODEBOOK_CONFIG = path
+  return path
 end
 
 --- Run a shell command (list form), assert success, return stdout.
@@ -153,16 +173,19 @@ end
 function H.format_and_expect(child, expected_path)
   local expected = vim.fn.readfile(expected_path)
   child.type_keys(" cf")
-  local ok = pcall(H.wait, child, "vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), " .. vim.inspect(expected) .. ")", 10000)
+  local ok = pcall(
+    H.wait,
+    child,
+    "vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), " .. vim.inspect(expected) .. ")",
+    10000
+  )
   if not ok then H.eq(child.api.nvim_buf_get_lines(0, 0, -1, false), expected) end
 end
 
 --- Press keys like a user would (mappings apply). Unlike child.type_keys, this
 --- does not fail on messages hidden with `silent!` inside plugins (gitsigns
 --- runs `silent! foldopen!`, which sets v:errmsg without showing anything).
-function H.press(child, keys)
-  child.lua("vim.api.nvim_feedkeys(vim.keycode(...), 'mx', false)", { keys })
-end
+function H.press(child, keys) child.lua("vim.api.nvim_feedkeys(vim.keycode(...), 'mx', false)", { keys }) end
 
 --- Drive an open fzf picker: wait until it has loaded `ready_text`, type
 --- `query`, wait until the match count drops to `n` matches, then press <CR>.

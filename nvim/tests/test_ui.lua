@@ -2,7 +2,9 @@ local H = require("helpers")
 local child = H.new_child()
 
 local long_fn = { "class Service:", "    def run(self):" }
-for i = 1, 60 do table.insert(long_fn, "        x" .. i .. " = " .. i) end
+for i = 1, 60 do
+  table.insert(long_fn, "        x" .. i .. " = " .. i)
+end
 table.insert(long_fn, "        return x1")
 
 local files = {
@@ -28,10 +30,12 @@ local T = MiniTest.new_set({
 })
 
 local function wins_with_ft(ft)
-  return child.lua(string.format(
-    [[return #vim.tbl_filter(function(w) return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == %q end, vim.api.nvim_list_wins())]],
-    ft
-  ))
+  return child.lua(
+    string.format(
+      [[return #vim.tbl_filter(function(w) return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == %q end, vim.api.nvim_list_wins())]],
+      ft
+    )
+  )
 end
 
 local function buf_lines_of_ft(ft)
@@ -60,10 +64,14 @@ T["picker"] = MiniTest.new_set()
 T["picker"]["<leader>ff lists dotfiles but not gitignored files, and opens the pick"] = function()
   child.type_keys(" ff")
   H.wait(child, "vim.bo.filetype == 'fzf'", 10000)
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     local t = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
     return t:find(".env.example", 1, true) and t:find("deep.py", 1, true)
-  end)()]], 10000)
+  end)()]],
+    10000
+  )
   local text = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   H.eq(text:find("ignored.txt", 1, true), nil)
   H.eq(text:find(".git/", 1, true), nil)
@@ -77,7 +85,11 @@ T["picker"]["<leader>fg searches file contents"] = function()
   -- live grep runs rg on each keystroke; wait for the result before picking
   H.wait(child, [[table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("> ", 1, true) ~= nil]], 10000)
   child.type_keys("def helper")
-  H.wait(child, [[table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("util.py", 1, true) ~= nil]], 10000)
+  H.wait(
+    child,
+    [[table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("util.py", 1, true) ~= nil]],
+    10000
+  )
   child.type_keys("<CR>")
   H.wait(child, "vim.fn.expand('%:t') == 'util.py'", 10000)
 end
@@ -86,7 +98,11 @@ T["picker"]["uses the telescope layout with a preview"] = function()
   child.type_keys(" ff")
   H.wait(child, "vim.bo.filetype == 'fzf'", 10000)
   -- list window + preview window are both floating
-  H.wait(child, [[#vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()) >= 2]], 10000)
+  H.wait(
+    child,
+    [[#vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()) >= 2]],
+    10000
+  )
   child.type_keys("<Esc>")
 end
 
@@ -105,12 +121,18 @@ T["explorer"]["<leader>n toggles a left side panel"] = function()
   H.wait(child, "vim.bo[vim.api.nvim_win_get_buf(vim.fn.win_getid(1))].filetype == 'neo-tree'", 10000)
   H.eq(child.lua_get("vim.fn.win_screenpos(vim.fn.win_getid(1))[2]"), 1) -- leftmost column
   child.type_keys(" n")
-  H.wait(child, "#vim.tbl_filter(function(w) return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == 'neo-tree' end, vim.api.nvim_list_wins()) == 0", 5000)
+  H.wait(
+    child,
+    "#vim.tbl_filter(function(w) return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == 'neo-tree' end, vim.api.nvim_list_wins()) == 0",
+    5000
+  )
 end
 
 T["explorer"]["shows dotfiles, hides .git, dims gitignored files"] = function()
   child.type_keys(" n")
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, w in ipairs(vim.api.nvim_list_wins()) do
       local b = vim.api.nvim_win_get_buf(w)
       if vim.bo[b].filetype == "neo-tree" then
@@ -118,13 +140,17 @@ T["explorer"]["shows dotfiles, hides .git, dims gitignored files"] = function()
         return t:find("ignored.txt", 1, true) ~= nil
       end
     end
-  end)()]], 10000)
+  end)()]],
+    10000
+  )
   local text = tree_text()
   H.expect.no_equality(text:find(".env.example", 1, true), nil)
   H.expect.no_equality(text:find(".gitignore", 1, true), nil)
   H.eq(text:find("%.git\n") or text:find("%.git$"), nil)
   -- the ignored file is drawn with the dimmed git-ignored highlight
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, w in ipairs(vim.api.nvim_list_wins()) do
       local b = vim.api.nvim_win_get_buf(w)
       if vim.bo[b].filetype == "neo-tree" then
@@ -137,13 +163,17 @@ T["explorer"]["shows dotfiles, hides .git, dims gitignored files"] = function()
         end
       end
     end
-  end)()]], 10000)
+  end)()]],
+    10000
+  )
 end
 
 T["explorer"]["follows the current file"] = function()
   child.cmd("edit nested/dir/deep.py")
   child.type_keys(" n")
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, w in ipairs(vim.api.nvim_list_wins()) do
       local b = vim.api.nvim_win_get_buf(w)
       if vim.bo[b].filetype == "neo-tree" then
@@ -151,21 +181,37 @@ T["explorer"]["follows the current file"] = function()
         return (vim.api.nvim_buf_get_lines(b, row - 1, row, false)[1] or ""):find("deep.py", 1, true) ~= nil
       end
     end
-  end)()]], 10000)
+  end)()]],
+    10000
+  )
 end
 
 T["explorer"]["IDE-style keys inside the tree"] = function()
   local expected = {
-    l = "open", ["<cr>"] = "open", h = "close_node", v = "open_vsplit", s = "open_vsplit", S = "open_split",
-    A = "add_directory", d = "delete", r = "rename", y = "copy_to_clipboard",
-    x = "cut_to_clipboard", p = "paste_from_clipboard", H = "toggle_hidden", R = "refresh", ["?"] = "show_help",
+    l = "open",
+    ["<cr>"] = "open",
+    h = "close_node",
+    v = "open_vsplit",
+    s = "open_vsplit",
+    S = "open_split",
+    A = "add_directory",
+    d = "delete",
+    r = "rename",
+    y = "copy_to_clipboard",
+    x = "cut_to_clipboard",
+    p = "paste_from_clipboard",
+    H = "toggle_hidden",
+    R = "refresh",
+    ["?"] = "show_help",
   }
   local mappings = child.lua([[
     local out = {}
     for k, v in pairs(require("neo-tree").ensure_config().window.mappings) do out[k] = type(v) == "table" and v[1] or v end
     return out
   ]])
-  for key, command in pairs(expected) do H.eq({ key, mappings[key] }, { key, command }) end
+  for key, command in pairs(expected) do
+    H.eq({ key, mappings[key] }, { key, command })
+  end
   H.eq(mappings.a, "add")
   H.eq(mappings.P, "toggle_preview")
 end
@@ -185,7 +231,9 @@ T["explorer"]["every key in the cheatsheet's tree section is mapped"] = function
     end
     return out
   ]])
-  for _, key in ipairs(rows) do H.eq({ key, mappings[key] }, { key, true }) end
+  for _, key in ipairs(rows) do
+    H.eq({ key, mappings[key] }, { key, true })
+  end
 end
 
 T["explorer"]["v opens the file in a split on the right"] = function()
@@ -227,19 +275,27 @@ T["explorer"]["files created outside nvim show up without a refresh"] = function
   child.type_keys(" n")
   H.wait(child, "vim.bo.filetype == 'neo-tree'", 10000)
   vim.fn.writefile({ "x" }, repo .. "/from-kiro.txt")
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, w in ipairs(vim.api.nvim_list_wins()) do
       local b = vim.api.nvim_win_get_buf(w)
       if vim.bo[b].filetype == "neo-tree" then
         return table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "\n"):find("from-kiro.txt", 1, true) ~= nil
       end
     end
-  end)()]], 10000)
+  end)()]],
+    10000
+  )
 end
 
 T["explorer"]["`nvim .` opens the tree"] = function()
   child.setup({ cwd = repo, args = { repo } })
-  H.wait(child, [[#vim.tbl_filter(function(w) return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == "neo-tree" end, vim.api.nvim_list_wins()) == 1]], 10000)
+  H.wait(
+    child,
+    [[#vim.tbl_filter(function(w) return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == "neo-tree" end, vim.api.nvim_list_wins()) == 1]],
+    10000
+  )
   H.eq(H.problems(child), {})
 end
 
@@ -346,7 +402,9 @@ T["editing"]["which-key popup appears after <leader>"] = function()
   -- open it through the API as a notification: typing a bare <leader> (or a
   -- blocking call) leaves the child waiting for the next key
   child.api_notify.nvim_exec_lua("require('which-key').show({ keys = '<leader>', loop = false })", {})
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, w in ipairs(vim.api.nvim_list_wins()) do
       local b = vim.api.nvim_win_get_buf(w)
       if vim.bo[b].filetype == "wk" then
@@ -354,7 +412,9 @@ T["editing"]["which-key popup appears after <leader>"] = function()
         if text:find("Find", 1, true) and text:find("Toggle file explorer", 1, true) then return true end
       end
     end
-  end)()]], 5000)
+  end)()]],
+    5000
+  )
 end
 
 T["editing"]["which-key groups are named"] = function()
@@ -367,7 +427,12 @@ T["editing"]["which-key groups are named"] = function()
     return out
   ]=])
   local expected = {
-    b = "Tabs (buffers)", c = "Code", f = "Find", g = "Go to", h = "Git", t = "Toggles",
+    b = "Tabs (buffers)",
+    c = "Code",
+    f = "Find",
+    g = "Go to",
+    h = "Git",
+    t = "Toggles",
   }
   for key, name in pairs(expected) do
     H.eq({ key, groups["<leader>" .. key] or groups[" " .. key] }, { key, name })
@@ -384,17 +449,23 @@ end
 
 T["editing"]["indent guides are drawn"] = function()
   child.cmd("edit src/app.py")
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     local ns = vim.api.nvim_get_namespaces()["indent_blankline"]
     return ns and #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}) > 0
-  end)()]], 5000)
+  end)()]],
+    5000
+  )
 end
 
 T["editing"]["sticky scroll keeps the function header visible"] = function()
   child.cmd("edit src/app.py")
   child.type_keys("50G")
   child.cmd("normal! zt")
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, w in ipairs(vim.api.nvim_list_wins()) do
       local b = vim.api.nvim_win_get_buf(w)
       if vim.w[w].treesitter_context or vim.bo[b].filetype == "treesitter_context" then return true end
@@ -402,7 +473,9 @@ T["editing"]["sticky scroll keeps the function header visible"] = function()
         if vim.api.nvim_win_get_config(w).relative ~= "" and l:find("def run", 1, true) then return true end
       end
     end
-  end)()]], 5000)
+  end)()]],
+    5000
+  )
 end
 
 T["editing"]["CSV opens as a colored, aligned table and <leader>tc toggles it"] = function()
@@ -413,11 +486,15 @@ T["editing"]["CSV opens as a colored, aligned table and <leader>tc toggles it"] 
   child.type_keys(" tc")
   H.eq(child.lua_get("require('csvview').is_enabled(0)"), true)
   -- columns are colored with the palette (CsvViewCol0-8 -> csvCol0-8)
-  H.wait(child, [[(function()
+  H.wait(
+    child,
+    [[(function()
     for _, m in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
       if m[4].hl_group == "CsvViewCol1" then return true end
     end
-  end)()]], 5000)
+  end)()]],
+    5000
+  )
   H.eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'CsvViewCol1', link = false }).fg"), tonumber("007232", 16))
 end
 
