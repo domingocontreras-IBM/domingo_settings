@@ -131,12 +131,14 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 | `<leader>hf` | n | File history |
 | `<leader>hp` | n | Preview change |
 | `<leader>hr` | n | Undo change (reset hunk) |
+| `<leader>hg` | n | Gutter: toggle PR changes |
 | `<leader>hb` | n | Toggle inline blame |
 | `<leader>hB` | n | Blame popup (full commit) |
 | `<leader>ho` | n | GitHub PRs |
 | `<leader>hO` | n | Review the checked-out PR |
 
 - `]h`/`[h` move between changed blocks in the current file.
+- `<leader>hg` switches the gutter to everything the checked-out branch changed since it left main (or origin/main), so `]h` and `<leader>hp` walk the whole PR in normal files. Check out the PR branch first; press again to go back to your uncommitted changes.
 - In the diff view (`<leader>hd`), the left panel lists changed files and updates live while Kiro edits files. Inside the diff view:
   - `]c` / `[c`: next / previous change; `]f` / `[f`: next / previous file
   - `<leader>n`: show / hide the changed-files panel
