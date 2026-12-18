@@ -38,6 +38,43 @@ function M.default_branch(cwd)
   end
 end
 
+--- Fetch origin in the background, then call done(ok). ok is false when the
+--- fetch failed or timed out; a repo without an origin remote skips the fetch.
+function M.fetch_origin(cwd, done)
+  local has_origin = vim.system({ "git", "remote", "get-url", "origin" }, { cwd = cwd }):wait().code == 0
+  if not has_origin then return done(true) end
+  vim.system(
+    { "git", "fetch", "--quiet", "origin" },
+    { cwd = cwd, timeout = 15000, env = { GIT_TERMINAL_PROMPT = "0" } },
+    vim.schedule_wrap(function(res) done(res.code == 0) end)
+  )
+end
+
+--- Prompt for a ref (default: the merge base with the default branch, like a
+--- GitHub PR) while origin is fetched, then open the diff view against it.
+function M.diff_against_branch()
+  local cwd = vim.fn.getcwd()
+  local fetch_ok, ref
+  local function open()
+    if fetch_ok == nil or not ref then return end
+    if not fetch_ok then
+      vim.notify("Couldn't fetch origin, so the diff uses the last fetched state", vim.log.levels.WARN)
+    end
+    vim.cmd("CodeDiff " .. ref)
+  end
+  M.fetch_origin(cwd, function(ok)
+    fetch_ok = ok
+    open()
+  end)
+  local default = (M.default_branch(cwd) or "main") .. "..."
+  vim.ui.input({ prompt = "Diff against (branch, tag, commit): ", default = default }, function(input)
+    if input and input ~= "" then
+      ref = input
+      open()
+    end
+  end)
+end
+
 --- Git keymaps. Global so which-key lists them everywhere; outside a git repo
 --- the gitsigns ones do nothing.
 function M.keymaps()
@@ -59,11 +96,7 @@ function M.keymaps()
     { desc = "Changed files" }
   )
   map("n", "<leader>hd", "<cmd>CodeDiff<cr>", { desc = "Review changes (diff view)" })
-  map("n", "<leader>hD", function()
-    vim.ui.input({ prompt = "Diff against (branch, tag, commit): ", default = "main" }, function(ref)
-      if ref and ref ~= "" then vim.cmd("CodeDiff " .. ref) end
-    end)
-  end, { desc = "Diff against a branch or commit" })
+  map("n", "<leader>hD", M.diff_against_branch, { desc = "Diff against a branch (like a GitHub PR)" })
   map("n", "<leader>hf", "<cmd>CodeDiff history %<cr>", { desc = "File history" })
   map("n", "<leader>ho", "<cmd>Octo pr list<cr>", { desc = "GitHub PRs" })
   map("n", "<leader>hO", "<cmd>Octo review<cr>", { desc = "Review the checked-out PR" })
