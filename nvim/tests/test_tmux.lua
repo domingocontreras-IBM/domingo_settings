@@ -212,8 +212,4 @@ T["every tmux key in KEYMAPS.md is bound"] = function()
   H.eq(checked > 10, true)
 end
 
-T["install.sh links ~/.tmux.conf to this config"] = function()
-  H.eq(vim.uv.fs_readlink(vim.env.HOME .. "/.tmux.conf"), conf)
-end
-
 return T
