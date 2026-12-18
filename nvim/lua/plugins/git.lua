@@ -33,6 +33,6 @@ return {
     "pwntester/octo.nvim",
     cmd = "Octo",
     dependencies = { "nvim-lua/plenary.nvim", "ibhagwan/fzf-lua", "nvim-mini/mini.nvim" },
-    opts = { picker = "fzf-lua", enable_builtin = true, default_merge_method = "squash" },
+    opts = { picker = "fzf-lua", enable_builtin = true, default_merge_method = "squash", use_local_fs = true },
   },
 }

@@ -502,12 +502,53 @@ T["default branch: nil outside a git repo"] = function()
 end
 
 -- GitHub ---------------------------------------------------------------------------
+-- octo runs `gh auth status` as soon as it loads, which talks to GitHub. A stub
+-- gh first on the child's PATH keeps the tests offline and logs every call.
+local function stub_gh()
+  local bin = string.format("%s/gh-stub-%d", H.tmp, vim.uv.hrtime())
+  vim.fn.mkdir(bin, "p")
+  local log = bin .. "/calls.log"
+  vim.fn.writefile({ "#!/bin/sh", string.format("echo \"$*\" >> '%s'", log) }, bin .. "/gh")
+  vim.uv.fs_chmod(bin .. "/gh", tonumber("755", 8))
+  child.lua("vim.env.PATH = ... .. ':' .. vim.env.PATH", { bin })
+  return log
+end
+
+local function load_octo()
+  local log = stub_gh()
+  child.lua("require('lazy').load({ plugins = { 'octo.nvim' } })")
+  H.wait(child, string.format("vim.fn.filereadable(%q) == 1", log), 5000)
+  return log
+end
+
 T["octo is set up for GitHub PRs through gh and fzf-lua"] = function()
+  stub_gh()
   child.cmd("Octo")
   child.type_keys("<Esc>")
   H.eq(child.lua_get("require('octo.config').values.picker"), "fzf-lua")
   H.eq(child.lua_get("vim.fn.exists(':Octo')"), 2)
   H.eq(vim.fn.executable("gh"), 1)
+end
+
+T["octo reviews show the real file on the right side"] = function()
+  load_octo()
+  H.eq(child.lua_get("require('octo.config').values.use_local_fs"), true)
+end
+
+T["octo's BufEnter hook stays quiet in normal buffers with no review open"] = function()
+  local log = load_octo()
+  H.eq(child.lua_get("#vim.api.nvim_get_autocmds({ group = 'octo_autocmds', event = 'BufEnter', pattern = '*' })"), 1)
+  child.lua("vim.v.errmsg = ''")
+  child.cmd("edit app.py")
+  child.cmd("edit README.md")
+  child.cmd("vsplit untracked.txt")
+  child.cmd("wincmd p")
+  child.cmd("buffer app.py")
+  child.cmd("tabnew README.md")
+  child.cmd("tabprevious")
+  H.eq(H.problems(child), {})
+  H.eq(child.lua_get("vim.v.errmsg"):lower():find("octo", 1, true), nil)
+  H.eq(vim.fn.readfile(log), { "auth status" })
 end
 
 return T
