@@ -130,6 +130,7 @@ function M.keymaps()
   map("n", "<leader>hf", "<cmd>CodeDiff history %<cr>", { desc = "File history" })
   map("n", "<leader>ho", "<cmd>Octo pr list<cr>", { desc = "GitHub PRs" })
   map("n", "<leader>hO", "<cmd>Octo review<cr>", { desc = "Review the checked-out PR" })
+  map("n", "<leader>hP", function() require("config.github").pick_pr() end, { desc = "Open a PR's diff (no checkout)" })
 end
 
 return M

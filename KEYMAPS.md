@@ -136,6 +136,7 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 | `<leader>hB` | n | Blame popup (full commit) |
 | `<leader>ho` | n | GitHub PRs |
 | `<leader>hO` | n | Review the checked-out PR |
+| `<leader>hP` | n | Open a PR's diff (no checkout) |
 
 - `]h`/`[h` move between changed blocks in the current file.
 - `<leader>hg` switches the gutter to everything the checked-out branch changed since it left main (or origin/main), so `]h` and `<leader>hp` walk the whole PR in normal files. Check out the PR branch first; press again to go back to your uncommitted changes.
@@ -146,6 +147,7 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
   - `t`: switch side-by-side / inline; `gc`: fold unchanged code
   - `g?`: all diff-view keys; `q`: close
 - `<leader>hD` fetches origin first, then suggests the default branch with three dots, like `origin/main...`. That diffs against the merge base, like GitHub, so later commits on main don't show up.
+- `<leader>hP` lists the repo's open PRs (from `gh`) and opens the one you pick in the diff view. It fetches the PR into hidden refs and doesn't check anything out; `:CodeDiff pr clean --all` removes those refs.
 - `:CodeDiff pr 123` opens a PR in the diff view. `:Octo pr list` / `<leader>ho` is for reading and writing GitHub review comments.
 - `<leader>hO` shows the real file on the right side, so LSP and `<leader>gd` work while you comment. That side is read-only until `:set modifiable`, then autosave writes your edits to the file. On another branch, Octo asks to check out the PR: answer No to stay on your branch, and both sides show GitHub's version.
 
