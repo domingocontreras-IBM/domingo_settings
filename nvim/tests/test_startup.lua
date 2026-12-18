@@ -12,6 +12,13 @@ T["config root resolves to this repo"] = function()
   H.eq(child.lua_get("vim.g.config_root"), vim.uv.fs_realpath(H.repo .. "/nvim"))
 end
 
+-- `nv` and the tmux tests start plain `nvim` (no -u). That must load this
+-- checkout's config, not whatever ~/.config/nvim points at.
+T["a plain nvim started by a test loads this checkout's config"] = function()
+  local root = H.sh({ "nvim", "--headless", "+lua io.stdout:write(vim.g.config_root or 'none')", "+qa!" })
+  H.eq(root, vim.uv.fs_realpath(H.repo .. "/nvim"))
+end
+
 -- Startup budget: warn (never fail) when a real, interactive-style startup
 -- takes longer than 150ms. Uses the median of 5 runs.
 T["startup time budget (150ms, warning only)"] = function()

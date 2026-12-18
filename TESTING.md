@@ -11,6 +11,7 @@ make check                                  # lint, then the full suite: run bef
 
 - The test runner clones mini.nvim (pinned tag) into `nvim/tests/.deps/` on first run.
 - Each run uses throwaway state and cache dirs under `$TMPDIR`, so tests never touch your shada, undo history or logs.
+- Each run also points `XDG_CONFIG_HOME` at a temp dir whose `nvim/` links to the checkout being tested. A plain `nvim` started by a test (`nv`, tmux panes) loads that checkout, not `~/.config/nvim`, so tests in a worktree test the worktree.
 - Spelling tests use a throwaway copy of `codebook/codebook.example.toml` (`H.dictionary()`), never your personal `codebook/codebook.toml`.
 - Plugins and Mason tools are read from the real data dir (`~/.local/share/nvim`). On a new machine run `make bootstrap` first.
 - Tests set `NVIM_V2_TEST=1`, which only turns off network actions (plugin and tool auto-installs).
@@ -46,7 +47,7 @@ A stuck test fails instead of hanging the run:
 
 | File | Checks |
 |---|---|
-| `test_startup.lua` | No errors or warnings at startup, 150 ms startup budget (warning only), opening files under 300 ms |
+| `test_startup.lua` | No errors or warnings at startup, 150 ms startup budget (warning only), opening files under 300 ms, a plain `nvim` started by a test loads the checkout under test |
 | `test_options.lua` | IDE-style settings, ui2, line-number toggle, `<Esc>` clears search, 4 vs 2 spaces per file type, `.editorconfig` override |
 | `test_theme.lua` | Palette matches `iterm/Breadog.itermcolors`, contrast ratios for text and signs, no broken highlight links, `:terminal` colors |
 | `test_keymaps.lua` | `KEYMAPS.md` and the real keymaps match in both directions; every leader key has a description |
@@ -57,6 +58,7 @@ A stuck test fails instead of hanging the run:
 | `test_autosave.lua` | Autosave timing (normal and insert mode, debounce, buffer switch), never formats, skipped buffers, silent reload (focused, unfocused, splits), conflict keeps edits in undo, deleted files |
 | `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
 | `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
+| `test_install.lua` | `install.sh` against a throwaway `$HOME`: config links, `.zshrc` lines added once, fonts, re-running changes nothing, backups and `restore.sh` |
 | `test_plugins.lua` | Installed commits match `lazy-lock.json`, tagged plugins sit on a release tag, removed old plugins stay gone |
 | `test_dependencies.lua` | Every Homebrew package in `DEPENDENCIES.md` is installed |
 

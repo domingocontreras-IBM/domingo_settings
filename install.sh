@@ -72,6 +72,7 @@ else
 fi
 
 echo "Fonts"
+mkdir -p "$HOME/Library/Fonts"
 for f in "$REPO"/fonts/*.ttf; do
   name="$(basename "$f")"
   if [ -f "$HOME/Library/Fonts/$name" ]; then
