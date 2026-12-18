@@ -54,7 +54,7 @@ A stuck test fails instead of hanging the run:
 | `test_python.lua` | basedpyright/ruff/codebook attach; `.venv` python and ruff are used (Mason ruff otherwise); diagnostics; `pyproject.toml` rules; `<leader>cf` output; saving never formats; `<leader>gd`; add-to-dictionary; a missing dictionary is created from the example; completion popup without snippets |
 | `test_languages.lua` | Servers attach and treesitter highlights for YAML, JSON, TOML, Markdown, Terraform, Dockerfile, compose, bash, Lua; formatter output per file type; hadolint; dictionary words; all Mason tools and parsers installed |
 | `test_ui.lua` | Picker (files without gitignored, grep, preview layout, code-action menu), file tree (toggle, dotfiles, dimmed gitignored, follow file, tree keys, `v` split, new file, outside changes, `nvim .`), tabs, statusline, which-key, autopairs, indent guides, sticky scroll, CSV |
-| `test_git.lua` | Gutter signs and colors, untracked files, blame text including "Not Committed Yet", blame toggle, `]h`/`[h`, preview and reset, changed-files list, diff view and colors, statusline git info, default branch detection (origin's HEAD, then origin/main, origin/master, main, master), octo setup |
+| `test_git.lua` | Gutter signs and colors, untracked files, blame text including "Not Committed Yet", blame toggle, `]h`/`[h`, preview and reset, changed-files list, diff view and colors, statusline git info, default branch detection (origin's HEAD, then origin/main, origin/master, main, master), octo setup (offline, with a stub `gh`), octo reviews use local files, octo's `BufEnter` hook is quiet with no review open |
 | `test_autosave.lua` | Autosave timing (normal and insert mode, debounce, buffer switch), never formats, skipped buffers, silent reload (focused, unfocused, splits), conflict keeps edits in undo, deleted files |
 | `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
 | `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
@@ -82,4 +82,5 @@ These need a real terminal, your accounts, or your eyes. Run through them once a
 - [ ] Shift+Enter in Kiro CLI inside tmux inserts a newline instead of sending.
 - [ ] Paste a multi-line block into Kiro CLI inside tmux: it arrives as one paste, not line by line.
 - [ ] `<leader>ho` lists PRs for a github.com repo (needs `gh auth login`).
+- [ ] On a checked-out PR branch, `<leader>hO` shows the real file on the right, and LSP works there (hover, `<leader>gd`).
 - [ ] Kiro edits a file that's open in nvim: the change shows up within about a second, and `<leader>hd` shows it in the diff view.

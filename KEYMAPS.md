@@ -144,6 +144,7 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
   - `t`: switch side-by-side / inline; `gc`: fold unchanged code
   - `g?`: all diff-view keys; `q`: close
 - `:CodeDiff pr 123` opens a PR in the diff view. `:Octo pr list` / `<leader>ho` is for reading and writing GitHub review comments.
+- `<leader>hO` shows the real file on the right side, so LSP and `<leader>gd` work while you comment. That side is read-only until `:set modifiable`, then autosave writes your edits to the file. On another branch, Octo asks to check out the PR: answer No to stay on your branch, and both sides show GitHub's version.
 
 ## Toggles
 
