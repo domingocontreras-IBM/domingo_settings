@@ -202,6 +202,112 @@ T["statusline shows branch and change counts"] = function()
   H.expect.no_equality(line:find("~1", 1, true), nil)
 end
 
+-- <leader>hD -------------------------------------------------------------------------
+local function make_origin()
+  local origin = repo .. ".origin.git"
+  H.sh({ "git", "clone", "-q", "--bare", repo, origin })
+  git("remote", "add", "origin", origin)
+  git("fetch", "-q", "origin")
+  return origin
+end
+
+local function commit(dir, file)
+  vim.fn.writefile({ file }, dir .. "/" .. file)
+  H.sh({ "git", "-C", dir, "add", file })
+  H.sh({ "git", "-C", dir, "commit", "-q", "-m", "Add " .. file })
+end
+
+-- Types into the prompt like a user: keys after the default text, then <CR>.
+local function diff_against(keys)
+  child.type_keys(" hD")
+  H.wait(child, "vim.fn.mode() == 'c'", 5000)
+  local default = child.fn.getcmdline()
+  child.type_keys((keys or "") .. "<CR>")
+  return default
+end
+
+local function diff_lists(file)
+  return string.format(
+    [[(function()
+    local tabs = vim.api.nvim_list_tabpages()
+    if #tabs ~= 2 then return false end
+    for _, w in ipairs(vim.api.nvim_tabpage_list_wins(tabs[2])) do
+      local b = vim.api.nvim_win_get_buf(w)
+      if table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "\n"):find(%q, 1, true) then return true end
+    end
+    return false
+  end)()]],
+    file
+  )
+end
+
+T["<leader>hD diffs against the merge base, so later commits on main don't show"] = function()
+  make_origin()
+  git("switch", "-q", "-c", "feature")
+  commit(repo, "feature.txt")
+  git("switch", "-q", "main")
+  commit(repo, "later.txt")
+  git("push", "-q", "origin", "main")
+  git("switch", "-q", "feature")
+  local default = diff_against()
+  H.wait(child, diff_lists("feature.txt"), 10000)
+  H.eq(child.lua_get(diff_lists("later.txt")), false)
+  H.eq(default, "origin/main...")
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hD fetches origin first"] = function()
+  local origin = make_origin()
+  local other = repo .. ".other"
+  local identity = { "-c", "user.name=Other", "-c", "user.email=other@example.com", "-c", "commit.gpgsign=false" }
+  H.sh(vim.list_extend({ "git", "clone", "-q" }, vim.list_extend(identity, { origin, other })))
+  commit(other, "pushed.txt")
+  H.sh({ "git", "-C", other, "push", "-q", "origin", "main" })
+  local tip = vim.trim(H.sh({ "git", "-C", other, "rev-parse", "HEAD" }))
+  H.neq(vim.trim(git("rev-parse", "origin/main")), tip)
+  diff_against()
+  H.wait(child, diff_lists("app.py"), 10000)
+  H.eq(vim.trim(git("rev-parse", "origin/main")), tip)
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hD without an origin remote diffs against main... quietly"] = function()
+  H.eq(diff_against(), "main...")
+  H.wait(child, diff_lists("app.py"), 10000)
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hD warns once when the fetch fails and still opens the diff"] = function()
+  make_origin()
+  git("remote", "set-url", "origin", repo .. ".missing.git")
+  diff_against()
+  H.wait(child, diff_lists("app.py"), 10000)
+  local problems = H.problems(child)
+  H.eq(#problems, 1)
+  H.neq(problems[1]:find("last fetched state", 1, true), nil)
+end
+
+T["<leader>hD passes a typed ref through unchanged"] = function()
+  git("tag", "v1")
+  commit(repo, "after-tag.txt")
+  diff_against("<C-u>v1")
+  H.wait(child, diff_lists("after-tag.txt"), 10000)
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hD does nothing on cancel or empty input"] = function()
+  H.eq(child.lua_get("package.loaded.codediff == nil"), true)
+  child.type_keys(" hD")
+  H.wait(child, "vim.fn.mode() == 'c'", 5000)
+  child.type_keys("<Esc>")
+  H.wait(child, "vim.fn.mode() == 'n'", 5000)
+  diff_against("<C-u>")
+  H.wait(child, "vim.fn.mode() == 'n'", 5000)
+  -- the CodeDiff command lazy-loads codediff, so it is still unloaded if nothing ran
+  H.eq(child.lua_get("package.loaded.codediff == nil"), true)
+  H.eq(child.fn.tabpagenr("$"), 1)
+end
+
 -- Default branch ---------------------------------------------------------------------
 local function default_branch(cwd)
   return child.lua("return require('config.git').default_branch(...) or vim.NIL", { cwd or repo })
