@@ -192,6 +192,145 @@ T["diff view uses the theme's diff colors"] = function()
   H.eq(bg("CodeDiffCharDelete"), p.delete_bg_strong)
 end
 
+-- <leader>hg ----------------------------------------------------------------------
+-- Branch "feature" off main commits app.py (line 2 changed, line 6 added) and
+-- README.md (line 1 changed); app.py line 4 is changed but not committed.
+-- With origin, main is pushed to origin and the local main is deleted, so only
+-- origin/main can be the base.
+local function setup_branch(opts)
+  opts = opts or {}
+  git("checkout", "-q", "--", "app.py")
+  if opts.origin then
+    local origin = repo .. ".origin.git"
+    H.sh({ "git", "clone", "-q", "--bare", repo, origin })
+    git("remote", "add", "origin", origin)
+    git("fetch", "-q", "origin")
+  end
+  git("checkout", "-q", "-b", "feature")
+  vim.fn.writefile({ "one", "TWO on the branch", "three", "four", "five", "six on the branch" }, repo .. "/app.py")
+  vim.fn.writefile({ "# Demo app" }, repo .. "/README.md")
+  git("commit", "-q", "-am", "Change the app on a branch")
+  if opts.origin then git("branch", "-q", "-D", "main") end
+  vim.fn.writefile(
+    { "one", "TWO on the branch", "three", "FOUR uncommitted", "five", "six on the branch" },
+    repo .. "/app.py"
+  )
+end
+
+-- Gutter signs of the current buffer as "line text group", in line order
+local function gutter()
+  return child.lua([[
+    local out = {}
+    for _, m in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+      local d = m[4]
+      if d.sign_text and (d.sign_hl_group or ""):find("^GitSigns") then
+        table.insert(out, { m[2] + 1, string.format("%d %s %s", m[2] + 1, vim.trim(d.sign_text), d.sign_hl_group) })
+      end
+    end
+    table.sort(out, function(a, b) return a[1] < b[1] end)
+    return table.concat(vim.tbl_map(function(x) return x[2] end, out), ", ")
+  ]])
+end
+
+local function wait_gutter(expected, timeout)
+  local deadline = vim.uv.now() + (timeout or 10000)
+  while gutter() ~= expected do
+    if vim.uv.now() > deadline then H.eq(gutter(), expected) end
+    vim.uv.sleep(25)
+    vim.uv.update_time()
+  end
+end
+
+local function notes(level)
+  return child.lua(
+    [[local level = ...
+    local matching = vim.tbl_filter(function(n) return n.level == level end, _G.__notes)
+    return vim.tbl_map(function(n) return n.msg end, matching)]],
+    { level }
+  )
+end
+
+local function gutter_base() return child.lua("return require('gitsigns.config').config.base or vim.NIL") end
+
+local function short_merge_base(branch) return git("merge-base", branch, "HEAD"):sub(1, 7) end
+
+local uncommitted_only = "4 ┆ GitSignsChange"
+local branch_changes = "2 ┆ GitSignsChange, 4 ┆ GitSignsChange, 6 ▎ GitSignsAdd"
+
+T["<leader>hg: the gutter shows the branch's committed changes and ]h follows them"] = function()
+  setup_branch()
+  open_app()
+  wait_gutter(uncommitted_only)
+  H.press(child, " hg")
+  wait_gutter(branch_changes)
+  H.eq(notes(vim.log.levels.INFO), { "Gutter: changes since main (" .. short_merge_base("main") .. ")" })
+  child.api.nvim_win_set_cursor(0, { 1, 0 })
+  for _, line in ipairs({ 2, 4, 6 }) do
+    H.press(child, "]h")
+    H.wait(child, "vim.api.nvim_win_get_cursor(0)[1] == " .. line, 3000)
+  end
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hg: files opened afterwards show the branch's changes too"] = function()
+  setup_branch()
+  H.press(child, " hg")
+  child.cmd("edit README.md")
+  wait_gutter("1 ┆ GitSignsChange")
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hg again: the gutter goes back to uncommitted changes"] = function()
+  setup_branch()
+  open_app()
+  H.press(child, " hg")
+  wait_gutter(branch_changes)
+  H.press(child, " hg")
+  wait_gutter(uncommitted_only)
+  H.eq(gutter_base(), vim.NIL)
+  H.eq(notes(vim.log.levels.INFO)[2], "Gutter: your uncommitted changes")
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hg: uses origin/main when the repo has a remote"] = function()
+  setup_branch({ origin = true })
+  open_app()
+  wait_gutter(uncommitted_only)
+  H.press(child, " hg")
+  wait_gutter(branch_changes)
+  H.eq(notes(vim.log.levels.INFO), { "Gutter: changes since origin/main (" .. short_merge_base("origin/main") .. ")" })
+  H.eq(H.problems(child), {})
+end
+
+T["<leader>hg: warns once and keeps the normal gutter without a base branch"] = function()
+  git("branch", "-m", "main", "feature")
+  open_app()
+  H.press(child, " hg")
+  H.eq(notes(vim.log.levels.WARN), { "No base branch found" })
+  H.eq(gutter_base(), vim.NIL)
+  H.eq(H.problems(child), { "No base branch found" })
+end
+
+T["<leader>hg: warns once when the branch shares no history with main"] = function()
+  git("checkout", "-q", "--orphan", "unrelated")
+  git("commit", "-q", "-m", "Start over")
+  open_app()
+  H.press(child, " hg")
+  H.eq(notes(vim.log.levels.WARN), { "No common history with main" })
+  H.eq(gutter_base(), vim.NIL)
+  H.eq(H.problems(child), { "No common history with main" })
+end
+
+T["<leader>hg: warns once outside a git repo"] = function()
+  local dir = H.tmp .. "/not-a-repo-" .. vim.uv.hrtime()
+  vim.fn.mkdir(dir, "p")
+  child.cmd("cd " .. vim.fn.fnameescape(dir))
+  H.press(child, " hg")
+  H.eq(notes(vim.log.levels.WARN), { "No base branch found" })
+  H.eq(gutter_base(), vim.NIL)
+  H.eq(H.problems(child), { "No base branch found" })
+end
+
 -- Statusline and tree ---------------------------------------------------------------
 T["statusline shows branch and change counts"] = function()
   open_app()
