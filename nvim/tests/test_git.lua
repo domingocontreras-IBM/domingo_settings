@@ -202,6 +202,60 @@ T["statusline shows branch and change counts"] = function()
   H.expect.no_equality(line:find("~1", 1, true), nil)
 end
 
+-- Default branch ---------------------------------------------------------------------
+local function default_branch(cwd)
+  return child.lua("return require('config.git').default_branch(...) or vim.NIL", { cwd or repo })
+end
+
+local function add_origin()
+  local origin = repo .. ".origin.git"
+  H.sh({ "git", "clone", "-q", "--bare", repo, origin })
+  git("remote", "add", "origin", origin)
+  git("fetch", "-q", "origin")
+  return origin
+end
+
+-- origin/main must win over a local master: a PR targets the remote's branch
+T["default branch: prefers origin/main over a local master"] = function()
+  add_origin()
+  git("remote", "set-head", "origin", "--delete")
+  git("branch", "master")
+  H.eq(default_branch(), "origin/main")
+end
+
+T["default branch: origin's HEAD when git knows it"] = function()
+  add_origin()
+  git("remote", "set-head", "origin", "main")
+  H.eq(default_branch(), "origin/main")
+end
+
+T["default branch: follows origin's HEAD even when it isn't main"] = function()
+  local origin = add_origin()
+  git("push", "-q", "origin", "main:develop")
+  H.sh({ "git", "-C", origin, "symbolic-ref", "HEAD", "refs/heads/develop" })
+  git("remote", "set-head", "origin", "--auto")
+  H.eq(default_branch(), "origin/develop")
+end
+
+T["default branch: origin/main when origin's HEAD is unknown"] = function()
+  add_origin()
+  git("remote", "set-head", "origin", "--delete")
+  H.eq(default_branch(), "origin/main")
+end
+
+T["default branch: local main without a remote"] = function() H.eq(default_branch(), "main") end
+
+T["default branch: local master"] = function()
+  git("branch", "-m", "main", "master")
+  H.eq(default_branch(), "master")
+end
+
+T["default branch: nil outside a git repo"] = function()
+  local dir = H.tmp .. "/not-a-repo-" .. vim.uv.hrtime()
+  vim.fn.mkdir(dir, "p")
+  H.eq(default_branch(dir), vim.NIL)
+end
+
 -- GitHub ---------------------------------------------------------------------------
 T["octo is set up for GitHub PRs through gh and fzf-lua"] = function()
   child.cmd("Octo")

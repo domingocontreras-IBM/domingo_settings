@@ -23,6 +23,21 @@ function M.gitsigns_opts()
   }
 end
 
+--- The branch PRs usually merge into, as a ref name: origin's default branch
+--- (`origin/HEAD`) when git knows it, otherwise the first of origin/main,
+--- origin/master, main, master that exists. nil outside a repo or if none exist.
+function M.default_branch(cwd)
+  local function git(...)
+    local res = vim.system({ "git", ... }, { cwd = cwd, text = true }):wait()
+    return res.code == 0 and vim.trim(res.stdout) or nil
+  end
+  local origin_head = git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
+  if origin_head and origin_head ~= "" then return origin_head end
+  for _, ref in ipairs({ "origin/main", "origin/master", "main", "master" }) do
+    if git("rev-parse", "--verify", "--quiet", ref .. "^{commit}") then return ref end
+  end
+end
+
 --- Git keymaps. Global so which-key lists them everywhere; outside a git repo
 --- the gitsigns ones do nothing.
 function M.keymaps()
