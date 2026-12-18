@@ -127,7 +127,7 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 | `[h` | n | Previous change |
 | `<leader>hc` | n | Changed files |
 | `<leader>hd` | n | Review changes (diff view) |
-| `<leader>hD` | n | Diff against a branch or commit |
+| `<leader>hD` | n | Diff against a branch (like a GitHub PR) |
 | `<leader>hf` | n | File history |
 | `<leader>hp` | n | Preview change |
 | `<leader>hr` | n | Undo change (reset hunk) |
@@ -143,6 +143,7 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
   - `<leader>hs` / `<leader>hu`: stage / unstage the change under the cursor; `<leader>hr` discards it
   - `t`: switch side-by-side / inline; `gc`: fold unchanged code
   - `g?`: all diff-view keys; `q`: close
+- `<leader>hD` fetches origin first, then suggests the default branch with three dots, like `origin/main...`. That diffs against the merge base, like GitHub, so later commits on main don't show up.
 - `:CodeDiff pr 123` opens a PR in the diff view. `:Octo pr list` / `<leader>ho` is for reading and writing GitHub review comments.
 
 ## Toggles
