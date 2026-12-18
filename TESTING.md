@@ -55,6 +55,7 @@ A stuck test fails instead of hanging the run:
 | `test_languages.lua` | Servers attach and treesitter highlights for YAML, JSON, TOML, Markdown, Terraform, Dockerfile, compose, bash, Lua; formatter output per file type; hadolint; dictionary words; all Mason tools and parsers installed |
 | `test_ui.lua` | Picker (files without gitignored, grep, preview layout, code-action menu), file tree (toggle, dotfiles, dimmed gitignored, follow file, tree keys, `v` split, new file, outside changes, `nvim .`), tabs, statusline, which-key, autopairs, indent guides, sticky scroll, CSV |
 | `test_git.lua` | Gutter signs and colors, untracked files, blame text including "Not Committed Yet", blame toggle, `]h`/`[h`, preview and reset, changed-files list, diff view and colors, statusline git info, default branch detection (origin's HEAD, then origin/main, origin/master, main, master), octo setup |
+| `test_github.lua` | `<leader>hP` with a fake `gh`: lists open PRs with drafts marked, no preview, the `gh pr list` arguments, doesn't block while gh runs, picking a PR opens its diff from a local `origin` with the PR's base and without checking anything out, cancel, gh failing, no open PRs, gh missing |
 | `test_autosave.lua` | Autosave timing (normal and insert mode, debounce, buffer switch), never formats, skipped buffers, silent reload (focused, unfocused, splits), conflict keeps edits in undo, deleted files |
 | `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
 | `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
@@ -82,4 +83,5 @@ These need a real terminal, your accounts, or your eyes. Run through them once a
 - [ ] Shift+Enter in Kiro CLI inside tmux inserts a newline instead of sending.
 - [ ] Paste a multi-line block into Kiro CLI inside tmux: it arrives as one paste, not line by line.
 - [ ] `<leader>ho` lists PRs for a github.com repo (needs `gh auth login`).
+- [ ] `<leader>hP` in a real GitHub repo lists its open PRs and opens one in the diff view without changing the branch.
 - [ ] Kiro edits a file that's open in nvim: the change shows up within about a second, and `<leader>hd` shows it in the diff view.

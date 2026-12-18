@@ -135,6 +135,7 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 | `<leader>hB` | n | Blame popup (full commit) |
 | `<leader>ho` | n | GitHub PRs |
 | `<leader>hO` | n | Review the checked-out PR |
+| `<leader>hP` | n | Open a PR's diff (no checkout) |
 
 - `]h`/`[h` move between changed blocks in the current file.
 - In the diff view (`<leader>hd`), the left panel lists changed files and updates live while Kiro edits files. Inside the diff view:
@@ -143,6 +144,7 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
   - `<leader>hs` / `<leader>hu`: stage / unstage the change under the cursor; `<leader>hr` discards it
   - `t`: switch side-by-side / inline; `gc`: fold unchanged code
   - `g?`: all diff-view keys; `q`: close
+- `<leader>hP` lists the repo's open PRs (from `gh`) and opens the one you pick in the diff view. It fetches the PR into hidden refs and doesn't check anything out; `:CodeDiff pr clean --all` removes those refs.
 - `:CodeDiff pr 123` opens a PR in the diff view. `:Octo pr list` / `<leader>ho` is for reading and writing GitHub review comments.
 
 ## Toggles

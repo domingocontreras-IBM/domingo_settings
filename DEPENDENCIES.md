@@ -10,7 +10,7 @@ brew install neovim tmux fzf ripgrep gh node git
 - `tmux`: terminal multiplexer
 - `fzf`: fuzzy finder binary used by fzf-lua
 - `ripgrep`: project-wide search (`<leader>fg`)
-- `gh`: GitHub CLI, used by octo.nvim for PRs (run `gh auth login` once)
+- `gh`: GitHub CLI, used by octo.nvim and `<leader>hP` for PRs (run `gh auth login` once)
 - `node`: runtime that several Mason servers need (prettier, yaml/json/bash/docker servers)
 - `git`: plugin installs, gitsigns, codediff
 
