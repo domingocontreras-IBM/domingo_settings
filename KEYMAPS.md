@@ -187,21 +187,30 @@ Press `Ctrl-s`, let go, then the key.
 | `z` | prefix | Zoom / unzoom the current pane |
 | `x` | prefix | Close the current pane |
 | `[` | prefix | Copy mode (scroll and select) |
+| `u` | prefix | Copy mode, scrolled up half a page |
+| `C-u` | prefix | Same as `u`, with Ctrl still held |
 | `r` | prefix | Reload tmux config |
 | `d` | prefix | Detach (`tmux attach` to come back) |
 
-In copy mode (`Ctrl-s [`, or scroll up with the mouse):
+In copy mode (`Ctrl-s u`, `Ctrl-s [`, or scroll up with the mouse):
 
 | Keys | Mode | Action |
 |---|---|---|
+| `C-u` / `C-d` | copy | Half a page up / down |
+| `C-b` / `C-f` | copy | A page up / down |
+| `k` / `j` | copy | A line up / down |
+| `g` / `G` | copy | Top / bottom of the history |
 | `v` | copy | Start selecting |
 | `C-v` | copy | Switch to block selection |
 | `y` | copy | Copy to the macOS clipboard |
 | `/` | copy | Search down (`?` up, `n` next) |
-| `Escape` | copy | Leave copy mode |
+| `Escape` / `q` | copy | Leave copy mode |
 
 - Mouse: dragging selects within one pane and copies when you let go. Hold `Option` while dragging to use iTerm's own selection, which can cross panes.
 - Copying from Kiro's chat: use the mouse drag, or `Ctrl-s [`, then `v`, move, `y`.
+- Reading back through Kiro's chat: in the Kiro pane, `Ctrl-s u` scrolls up half a page, then the keys above move like in nvim. `q` goes back to Kiro's prompt. The mouse wheel scrolls the same history.
+- Kiro folds long tool output into a `lines hidden` row. Press `Ctrl-o` in Kiro to print it in full, or type `/transcript` to read the whole chat in `less`, which takes the same keys.
+- In Kiro's `/fullscreen` mode, the chat isn't in tmux's history. Scroll there with `PageUp` / `PageDown`, and `Home` / `End` when the prompt is empty.
 
 ## Built-in keys worth knowing
 
@@ -219,3 +228,8 @@ These come with Neovim; nothing in the config defines them.
 | `gcc` / `gc` | n / v | Toggle comment |
 | `<C-w>v` / `<C-w>s` | n | Split right / below |
 | `<C-o>` / `<C-i>` | n | Jump back / forward |
+| `<C-d>` / `<C-u>` | n | Scroll half a page down / up |
+| `<C-f>` / `<C-b>` | n | Scroll a page down / up |
+| `}` / `{` | n | Next / previous blank line |
+| `gg` / `G` | n | First / last line |
+| `zz` | n | Center the cursor line on screen |
