@@ -34,6 +34,7 @@ A stuck test fails instead of hanging the run:
 
 - Don't `type_keys` a key that leaves nvim waiting for more input (a bare `<leader>` or `g`). The child then refuses further calls. Open popups through their API with `child.api_notify` instead (see the which-key test).
 - In pickers, wait for fzf to show its results before typing, then wait for the filtered count before `<CR>` (`H.fzf_pick`).
+- tmux runs prefix bindings only for a client. To press `Ctrl-s` and then a key, attach a control-mode client and send keys with `send-keys -K` (`attach()` in `test_tmux.lua`).
 
 ## Layout
 
@@ -59,7 +60,7 @@ A stuck test fails instead of hanging the run:
 | `test_autosave.lua` | Autosave timing (normal and insert mode, debounce, buffer switch), never formats, skipped buffers, silent reload (focused, unfocused, splits), conflict keeps edits in undo, deleted files |
 | `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
 | `test_dev_tmux.lua` | `dev-tmux` in a private tmux setup with a fake `kiro-cli`: Kiro left half, nv top right, shell bottom right, focus on Kiro, sized for the terminal when run from a small pane, panes start in the repo root, a `#` in the path, switches the client inside tmux and attaches outside, a second run reuses the session, exact session names, folder names outside git, a folder argument, quitting Kiro or nvim leaves a shell, `nv` from the bottom pane, bad arguments |
-| `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
+| `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, `Ctrl-s u` and copy-mode scrolling and `?` search (pressed through a control-mode client), mouse bindings unchanged, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
 | `test_install.lua` | `install.sh` against a throwaway `$HOME`: config links, the `dev-tmux` link and PATH line, `.zshrc` lines added once, fonts, re-running changes nothing, backups and `restore.sh` |
 | `test_plugins.lua` | Installed commits match `lazy-lock.json`, tagged plugins sit on a release tag, removed old plugins stay gone |
 | `test_dependencies.lua` | Every Homebrew package in `DEPENDENCIES.md` is installed |
@@ -81,6 +82,8 @@ These need a real terminal, your accounts, or your eyes. Run through them once a
 - [ ] Mouse: scrolling in nvim and in the Kiro pane; clicking a tab in the tab bar; clicking a file in the tree.
 - [ ] Ctrl+click on a symbol in nvim jumps to its definition (iTerm may treat Ctrl+click as right-click; `<leader>gd` always works).
 - [ ] Copy from Kiro CLI's chat with a mouse drag, then paste into nvim. If Kiro captures the mouse, use `Ctrl-s [`, `v`, `y`.
+- [ ] In the Kiro pane (`kiro-cli chat`, and `kiro-cli --v2`), `Ctrl-s u` scrolls back through the chat, `C-u`/`C-d`/`C-b`/`C-f`/`k`/`j`/`g`/`G` and `/` move as in nvim, and `q` returns to Kiro's prompt with the draft intact.
+- [ ] After `Ctrl-s u`, the mouse wheel still scrolls and a mouse drag still copies to the clipboard.
 - [ ] Shift+Enter in Kiro CLI inside tmux inserts a newline instead of sending.
 - [ ] Paste a multi-line block into Kiro CLI inside tmux: it arrives as one paste, not line by line.
 - [ ] `<leader>ho` lists PRs for a github.com repo (needs `gh auth login`).

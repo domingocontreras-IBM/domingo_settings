@@ -38,17 +38,3 @@ Possible future work. Nothing here is built yet. Each idea has a short pitch and
 **Pitch:** iTerm loads its preferences from `~/Github/domingo_settings_old/iterm2`, the old settings repo. Keeping them here would leave one source of truth for the terminal setup.
 
 **What it would take:** review `com.googlecode.iterm2.plist` for anything private (hostnames, profiles, paths) before committing it, then point iTerm's "Load settings from a custom folder" at `iterm/`.
-
-## Scroll Kiro's chat from the keyboard
-
-**Problem:** Reading back through Kiro's chat needs the mouse. That's slow when your hands are already on the keyboard.
-
-**Pitch:** Add keyboard scrolling for Kiro's chat with nvim-style keys: `Ctrl-u` / `Ctrl-d` for half a page, `Ctrl-b` / `Ctrl-f` for a full page, `k` / `j` for one line, `g` / `G` for the top / bottom, and `/` to search. Mouse scrolling, mouse selection, and copy keep working exactly as they do now. This adds the keys and takes nothing away.
-
-**What it would take:**
-
-- First, find out where Kiro's chat history lives. If it's in tmux's scrollback, copy mode (`prefix [`) already supports these keys. Then the work is a one-press shortcut that jumps to the Kiro pane and enters scroll mode, plus a `KEYMAPS.md` entry. If Kiro keeps its history in its own full-screen view, tmux can't scroll it, and the options are Kiro's own scroll keys or a request to the Kiro team.
-- Keep `set -g mouse on` and the current mouse drag-to-copy bindings unchanged.
-- Tests in a private tmux server: the keys scroll back through pane output, and the mouse bindings are still in place.
-
-Already there today: `Ctrl-h` / `Ctrl-j` / `Ctrl-k` / `Ctrl-l` move between tmux panes and nvim splits without the mouse, including to and from Kiro. Inside nvim, `Ctrl-d` / `Ctrl-u`, `Ctrl-f` / `Ctrl-b`, `{` / `}`, `gg` / `G`, and `zz` scroll and jump faster than line by line.
