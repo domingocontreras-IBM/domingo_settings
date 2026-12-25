@@ -134,6 +134,110 @@ T["copy-mode keys from the cheatsheet are bound"] = function()
   H.eq(bound("Escape", "cancel"), true)
 end
 
+-- A control-mode client lets `send-keys -K` press keys through tmux's key
+-- tables (prefix, copy-mode-vi) the way a real terminal does.
+local function attach()
+  vim.system({ "tmux", "-L", server, "-C", "attach", "-t", "t" }, { stdin = true })
+  local name = ""
+  wait_for(function()
+    name = vim.trim(tmux("list-clients", "-F", "#{client_name}"))
+    return name ~= ""
+  end, 5000, "control client")
+  return function(...)
+    for _, key in ipairs({ ... }) do
+      tmux("send-keys", "-K", "-c", name, key)
+    end
+  end
+end
+
+local function pane(fmt) return vim.trim(tmux("display-message", "-p", "-t", "t", fmt)) end
+
+local function long_output()
+  tmux("send-keys", "-t", "t", "clear; seq 1 500", "Enter")
+  wait_for(
+    function()
+      return pane("#{history_size}") ~= "0" and tmux("capture-pane", "-p", "-t", "t"):find("\n500\n", 1, true) ~= nil
+    end,
+    5000,
+    "seq output"
+  )
+end
+
+local function scrolled_back(lines)
+  wait_for(
+    function() return pane("#{pane_in_mode}") == "1" and pane("#{scroll_position}") == tostring(lines) end,
+    5000,
+    "scroll position " .. lines
+  )
+end
+
+T["prefix u and C-u enter copy mode half a page up"] = function()
+  long_output()
+  local press = attach()
+  for _, key in ipairs({ "u", "C-u" }) do
+    press("C-s", key)
+    scrolled_back(20) -- half of the 40-row pane
+    H.eq(pane("#{copy_cursor_line}"), "481")
+    press("q")
+    wait_for(function() return pane("#{pane_in_mode}") == "0" end, 5000, "leave copy mode")
+  end
+end
+
+T["copy mode scrolls with nvim keys"] = function()
+  long_output()
+  local press = attach()
+  press("C-s", "C-u")
+  scrolled_back(20)
+  press("C-u")
+  scrolled_back(40)
+  press("C-d")
+  scrolled_back(20)
+  press("C-b")
+  scrolled_back(58) -- a page is the pane height minus two lines
+  press("C-f")
+  scrolled_back(20)
+  local y = tonumber(pane("#{copy_cursor_y}"))
+  press("k")
+  wait_for(function() return tonumber(pane("#{copy_cursor_y}")) == y - 1 end, 5000, "k")
+  press("j")
+  wait_for(function() return tonumber(pane("#{copy_cursor_y}")) == y end, 5000, "j")
+  press("g")
+  scrolled_back(pane("#{history_size}"))
+  press("G")
+  scrolled_back(0)
+  press("C-d")
+  scrolled_back(0)
+  press("Escape")
+  wait_for(function() return pane("#{pane_in_mode}") == "0" end, 5000, "leave copy mode")
+end
+
+T["copy mode searches back with ?"] = function()
+  -- Enter outside the search prompt would copy an empty selection over the clipboard
+  local saved = H.sh({ "pbpaste" })
+  MiniTest.finally(function() vim.system({ "pbcopy" }, { stdin = saved }):wait() end)
+  long_output()
+  local press = attach()
+  press("C-s", "C-u", "?", "2", "5", "0", "Enter")
+  wait_for(function() return pane("#{copy_cursor_line}") == "250" end, 5000, "search result")
+  H.eq(pane("#{pane_in_mode}"), "1")
+end
+
+T["mouse scrolling and drag-to-copy are unchanged"] = function()
+  H.eq(opt("g", "mouse"), "on")
+  local function binding(tbl, key)
+    for _, l in ipairs(vim.split(tmux("list-keys", "-T", tbl), "\n")) do
+      local cmd = l:match("^bind%-key%s+%-T " .. vim.pesc(tbl) .. "%s+" .. vim.pesc(key) .. "%s+(.*)$")
+      if cmd then return cmd end
+    end
+  end
+  H.expect.no_equality(binding("root", "WheelUpPane"):find("copy-mode -e", 1, true), nil)
+  H.expect.no_equality(binding("root", "MouseDrag1Pane"):find("copy-mode -M", 1, true), nil)
+  H.expect.no_equality(binding("copy-mode-vi", "WheelUpPane"):find("scroll-up", 1, true), nil)
+  H.expect.no_equality(binding("copy-mode-vi", "WheelDownPane"):find("scroll-down", 1, true), nil)
+  H.expect.no_equality(binding("copy-mode-vi", "MouseDrag1Pane"):find("begin-selection", 1, true), nil)
+  H.eq(binding("copy-mode-vi", "MouseDragEnd1Pane"), "send-keys -X copy-pipe-and-cancel pbcopy")
+end
+
 T["pane borders use the Breadog palette"] = function()
   local p = dofile(H.repo .. "/nvim/lua/theme/palette.lua")
   H.eq(opt("g", "pane-border-style"), "fg=" .. p.border)
