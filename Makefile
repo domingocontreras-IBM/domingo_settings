@@ -28,6 +28,7 @@ lint:
 	$(NVIM) --headless --noplugin -u NONE -l $(TESTS)/syntax_check.lua
 	bash -n install.sh
 	zsh -n bin/nv.zsh
+	zsh -n bin/dev-tmux
 
 ## Run the full test suite. Run one file with: make test FILE=nvim/tests/test_options.lua
 ## Each file runs in its own process so one stuck file can't block the rest.

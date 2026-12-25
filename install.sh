@@ -3,6 +3,7 @@
 #   ~/.config/nvim  -> nvim/
 #   ~/.tmux.conf    -> tmux/.tmux.conf
 #   ~/.zshrc        gets a `source` line for bin/nv.zsh and `alias nvim=nv` (appended once)
+#   ~/.local/bin/dev-tmux -> bin/dev-tmux, and ~/.zshrc puts ~/.local/bin on PATH (appended once)
 #   ~/Library/Fonts gets JetBrainsMono Nerd Font Mono if missing
 #
 # Anything replaced is moved to ~/.domingo_settings-backup-<timestamp>/, and a
@@ -69,6 +70,16 @@ if [ -f "$REPO/bin/nv.zsh" ]; then
   fi
 else
   echo "skip ~/.zshrc (no bin/nv.zsh yet)"
+fi
+
+echo "Commands"
+link "$REPO/bin/dev-tmux" "$HOME/.local/bin/dev-tmux"
+PATH_MARKER="# domingo_settings: commands in ~/.local/bin (dev-tmux)"
+if grep -qF "$PATH_MARKER" "$HOME/.zshrc" 2>/dev/null; then
+  echo "ok   ~/.zshrc already puts ~/.local/bin on PATH"
+else
+  printf '\n%s\n[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"\n' "$PATH_MARKER" >>"$HOME/.zshrc"
+  echo "add  ~/.local/bin to PATH in ~/.zshrc"
 fi
 
 echo "Fonts"

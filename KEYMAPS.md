@@ -174,6 +174,17 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 - Outside tmux, `nv` is plain `nvim`.
 - For a separate, independent nvim, run `command nvim`.
 
+## Opening a repo: `dev-tmux`
+
+`dev-tmux` opens the usual layout for the repo you're in, in a tmux session named after the repo:
+
+- Kiro CLI on the left half, `nv` top right, and a shell bottom right for tests, commands, and commits. Focus starts on Kiro.
+- Run it again, from inside or outside tmux, to go back to that session. It never makes a second one.
+- Inside tmux it switches to the session. Outside tmux it attaches. It never starts tmux inside tmux.
+- `dev-tmux ~/Github/foo` does the same for another folder. Outside a git repo, the session is named after the folder.
+- Session names keep letters, digits, `-` and `_`. Anything else becomes `_`, so `my.repo` becomes `my_repo`.
+- Each pane is a normal shell with the command typed in, so quitting Kiro or nvim leaves a shell there. `nv file` in the bottom pane opens the file in the top-right nvim.
+
 ## tmux (prefix is Ctrl-s)
 
 Press `Ctrl-s`, let go, then the key.

@@ -36,6 +36,21 @@ T["adds the nv source line and alias to .zshrc, keeping what was there"] = funct
   H.eq(count(zshrc, "alias nvim=nv"), 1)
 end
 
+T["links dev-tmux into ~/.local/bin"] = function()
+  install()
+  H.eq(vim.uv.fs_readlink(home .. "/.local/bin/dev-tmux"), H.repo .. "/bin/dev-tmux")
+end
+
+T["a new shell finds dev-tmux on PATH"] = function()
+  install()
+  H.eq(count(vim.fn.readfile(home .. "/.zshrc"), "# domingo_settings: commands in ~/.local/bin"), 1)
+  local found = H.sh(
+    { "zsh", "-fc", "source ~/.zshrc; whence -p dev-tmux" },
+    { env = { HOME = home, PATH = "/usr/bin:/bin" } }
+  )
+  H.eq(vim.trim(found), home .. "/.local/bin/dev-tmux")
+end
+
 T["installs the fonts"] = function()
   install()
   for _, font in ipairs(vim.fn.glob(H.repo .. "/fonts/*.ttf", true, true)) do

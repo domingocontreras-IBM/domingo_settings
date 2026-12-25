@@ -15,8 +15,9 @@ Possible future work. Nothing here is built yet. Each idea has a short pitch and
 
 **What it would take:**
 
+- Reuse the `dev-tmux` layout (Kiro left half, nv top right, shell bottom right) for each worktree session instead of describing a second one: mirror its panes in workmux's config, or have workmux run `~/.local/bin/dev-tmux <worktree>`, which needs no `~/.zshrc`.
 - `nv` keyed on the git checkout root instead of the tmux session name (next idea). Without it, every worktree in one tmux session shares one nvim.
-- `nv` as a script on `PATH`, so workmux can start it in new windows without loading `~/.zshrc`.
+- `nv` as a script on `PATH`, so workmux can start it in new windows without loading `~/.zshrc`. `install.sh` already links `bin/dev-tmux` into `~/.local/bin` the same way.
 - A global `~/.config/workmux/config.yaml` in this repo: `mode: session`, `worktree_dir: ~/worktrees/{project}`, the three windows, `post_create` hooks, `default_session` to return to the main session.
 - `brew install raine/workmux/workmux`, added to `DEPENDENCIES.md`.
 - Optional: a Kiro custom agent whose hooks call `workmux set-window-status`, so the dashboard shows which Kiro is working or done. workmux lists Kiro status tracking as not yet supported, so this is manual.
@@ -37,20 +38,6 @@ Possible future work. Nothing here is built yet. Each idea has a short pitch and
 **Pitch:** iTerm loads its preferences from `~/Github/domingo_settings_old/iterm2`, the old settings repo. Keeping them here would leave one source of truth for the terminal setup.
 
 **What it would take:** review `com.googlecode.iterm2.plist` for anything private (hostnames, profiles, paths) before committing it, then point iTerm's "Load settings from a custom folder" at `iterm/`.
-
-## Open the usual layout when tmux starts in a repo
-
-**Problem:** Every time I start working in a repo, I rebuild the same layout by hand: Kiro on the left half, nv top right, and a terminal bottom right for tests, commands, and commits.
-
-**Pitch:** One command, run from the repo, creates or reattaches a tmux session named after the repo with that layout already open. Kiro starts on the left, `nv` on the top right, and a shell on the bottom right. If the session already exists, the command just attaches to it.
-
-**What it would take:**
-
-- A small script (for example `dev`) in `bin/`, using plain tmux commands. No new tool is needed.
-- A session name taken from the repo folder, with a fallback for folders that aren't git repos.
-- Pane sizes (50% left, roughly 60/40 split on the right), configurable later if needed.
-- Tests in a private tmux server: the three panes exist with the right commands, and running it a second time reattaches instead of creating a duplicate session.
-- Fits with workmux: workmux could later use the same layout for each worktree session, so this would be built once.
 
 ## Scroll Kiro's chat from the keyboard
 
