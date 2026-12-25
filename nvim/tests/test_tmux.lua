@@ -212,14 +212,18 @@ T["copy mode scrolls with nvim keys"] = function()
 end
 
 T["copy mode searches back with ?"] = function()
-  -- Enter outside the search prompt would copy an empty selection over the clipboard
-  local saved = H.sh({ "pbpaste" })
-  MiniTest.finally(function() vim.system({ "pbcopy" }, { stdin = saved }):wait() end)
+  -- a fake pbcopy keeps a stray Enter (outside the search prompt) off the real clipboard
+  local bin = H.tmp .. "/pbcopy-" .. vim.uv.hrtime()
+  vim.fn.mkdir(bin, "p")
+  vim.fn.writefile({ "#!/bin/sh", "cat > " .. vim.fn.shellescape(bin .. "/copied") }, bin .. "/pbcopy")
+  vim.uv.fs_chmod(bin .. "/pbcopy", tonumber("755", 8))
+  tmux("set-environment", "-g", "PATH", bin .. ":" .. vim.env.PATH)
   long_output()
   local press = attach()
   press("C-s", "C-u", "?", "2", "5", "0", "Enter")
   wait_for(function() return pane("#{copy_cursor_line}") == "250" end, 5000, "search result")
   H.eq(pane("#{pane_in_mode}"), "1")
+  H.eq(vim.uv.fs_stat(bin .. "/copied"), nil)
 end
 
 T["mouse scrolling and drag-to-copy are unchanged"] = function()
@@ -301,16 +305,18 @@ T["every tmux key in KEYMAPS.md is bound"] = function()
   local tables = { prefix = tmux("list-keys", "-T", "prefix"), copy = tmux("list-keys", "-T", "copy-mode-vi") }
   local checked = 0
   for _, line in ipairs(vim.fn.readfile(H.repo .. "/KEYMAPS.md")) do
-    local key, mode = line:match("^|%s*`(.-)`[^|]*|%s*(%a+)%s*|")
-    if key and tables[mode] and not key:find("`") then
-      key = key:gsub("\\|", "|")
-      local found = false
-      for _, l in ipairs(vim.split(tables[mode], "\n")) do
-        local bound = l:match("^bind%-key%s+%-T %S+%s+(%S+)")
-        if bound and (bound == key or bound == "\\" .. key) then found = true end
+    local keys, mode = line:match("^|(.-)|%s*(%a+)%s*|")
+    if keys and tables[mode] then
+      for key in keys:gmatch("`(.-)`") do
+        key = key:gsub("\\|", "|")
+        local found = false
+        for _, l in ipairs(vim.split(tables[mode], "\n")) do
+          local bound = l:match("^bind%-key%s+%-T %S+%s+(%S+)")
+          if bound and (bound == key or bound == "\\" .. key) then found = true end
+        end
+        H.eq({ mode, key, found }, { mode, key, true })
+        checked = checked + 1
       end
-      H.eq({ mode, key, found }, { mode, key, true })
-      checked = checked + 1
     end
   end
   H.eq(checked > 10, true)
