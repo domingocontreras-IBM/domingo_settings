@@ -98,8 +98,24 @@ function M.send_buffer()
   M.send(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"), on_sent)
 end
 
+--- getregion() ignores `$` in a block selection and cuts every line to the
+--- cursor's column, so take each line from the block's left edge to its end.
+local function selected_lines()
+  local mode = vim.fn.mode()
+  local from, to = vim.fn.getpos("v"), vim.fn.getpos(".")
+  if mode ~= "\22" or vim.fn.getcurpos()[5] ~= vim.v.maxcol then return vim.fn.getregion(from, to, { type = mode }) end
+  local left = math.min(vim.fn.virtcol("v", 1)[1], vim.fn.virtcol(".", 1)[1])
+  local lines = {}
+  for lnum = math.min(from[2], to[2]), math.max(from[2], to[2]) do
+    local line = vim.fn.getline(lnum)
+    local start = vim.fn.strdisplaywidth(line) < left and #line + 1 or vim.fn.virtcol2col(0, lnum, left)
+    table.insert(lines, line:sub(start))
+  end
+  return lines
+end
+
 function M.send_selection()
-  local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
+  local lines = selected_lines()
   vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
   M.send(table.concat(lines, "\n"))
 end

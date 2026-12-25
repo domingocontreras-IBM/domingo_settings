@@ -15,6 +15,7 @@ make check                                  # lint, then the full suite: run bef
 - Spelling tests use a throwaway copy of `codebook/codebook.example.toml` (`H.dictionary()`), never your personal `codebook/codebook.toml`.
 - Plugins and Mason tools are read from the real data dir (`~/.local/share/nvim`). On a new machine run `make bootstrap` first.
 - Tests set `NVIM_V2_TEST=1`, which only turns off network actions (plugin and tool auto-installs).
+- Tests run with `TMUX` and `TMUX_PANE` unset, so no child nvim can reach your real tmux or the Kiro running in it. Tmux tests set them for their private server.
 - Startup time has a 150 ms budget. Going over adds a note to the output but does not fail the run.
 
 ## CI and merging
@@ -58,7 +59,7 @@ A stuck test fails instead of hanging the run:
 | `test_github.lua` | `<leader>hP` with a fake `gh`: lists open PRs with drafts marked, no preview, the `gh pr list` arguments, doesn't block while gh runs, picking a PR opens its diff from a local `origin` with the PR's base and without checking anything out, cancel, gh failing, no open PRs, gh missing |
 | `test_autosave.lua` | Autosave timing (normal and insert mode, debounce, buffer switch), never formats, skipped buffers, silent reload (focused, unfocused, splits), conflict keeps edits in undo, deleted files |
 | `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
-| `test_kiro.lua` | `<leader>ks`/`<leader>kp` with a fake `kiro-cli` in a private tmux server: the buffer or selection arrives as one bracketed paste with no Enter, focus moves to Kiro, Kiro in nvim's window wins, other windows, picker and cancel, copy mode, bracketed paste off, no Kiro pane, never nvim's own pane, outside tmux, empty buffer, the scratch prompt (not autosaved, emptied after sending, `u` restores, reused) |
+| `test_kiro.lua` | `<leader>ks`/`<leader>kp` with a fake `kiro-cli` in a private tmux server: the runner has no `TMUX`, the buffer or selection (line, character, block, block to line ends with `$`) arrives as one bracketed paste with no Enter, control characters can't end the paste, focus moves to Kiro, Kiro in nvim's window wins, other windows, picker and cancel, copy mode, bracketed paste off, no Kiro pane, never nvim's own pane, outside tmux, empty buffer, the scratch prompt (not autosaved, emptied after sending, `u` restores, reused, kept when nothing was sent or only a selection) |
 | `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
 | `test_install.lua` | `install.sh` against a throwaway `$HOME`: config links, `.zshrc` lines added once, fonts, re-running changes nothing, backups and `restore.sh` |
 | `test_plugins.lua` | Installed commits match `lazy-lock.json`, tagged plugins sit on a release tag, removed old plugins stay gone |

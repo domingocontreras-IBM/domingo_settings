@@ -97,6 +97,8 @@ local T = MiniTest.new_set({
   },
 })
 
+T["the test runner can't reach your real tmux"] = function() H.eq({ vim.env.TMUX, vim.env.TMUX_PANE }, {}) end
+
 T["<leader>ks pastes the buffer into Kiro as one bracketed paste, without Enter"] = function()
   local _, log = kiro(nvim_pane)
   start()
@@ -123,6 +125,38 @@ T["<leader>ks in visual mode sends only the selection"] = function()
   wait_received(log, "\27[200~two\rthree\27[201~")
   H.eq(child.fn.mode(), "n")
   H.eq(H.problems(child), {})
+end
+
+T["<leader>ks in charwise visual mode sends only the selected characters"] = function()
+  local _, log = kiro(nvim_pane)
+  start()
+  set_lines({ "one two", "three four" })
+  child.type_keys("w", "v", "j", " ks")
+  wait_received(log, "\27[200~two\rthree\27[201~")
+end
+
+T["<leader>ks in blockwise visual mode sends only the block"] = function()
+  local _, log = kiro(nvim_pane)
+  start()
+  set_lines({ "abcd", "efgh", "ijkl" })
+  child.type_keys("l", "<C-v>", "j", "l", " ks")
+  wait_received(log, "\27[200~bc\rfg\27[201~")
+end
+
+T["<leader>ks on a block selected to line ends with $ sends each whole line"] = function()
+  local _, log = kiro(nvim_pane)
+  start()
+  set_lines({ "xab", "xabcdef", "xa", "x" })
+  child.type_keys("l", "<C-v>", "3j", "$", " ks")
+  wait_received(log, "\27[200~ab\rabcdef\ra\27[201~")
+end
+
+T["control characters arrive as visible text, so the paste can't end early"] = function()
+  local _, log = kiro(nvim_pane)
+  start()
+  set_lines({ "before \27[201~", "\27[200~after", "\ttab \3 é — ✓ \\x" })
+  child.type_keys(" ks")
+  wait_received(log, "\27[200~before ^[[201~\r^[[200~after\r\ttab ^C é — ✓ \\x\27[201~")
 end
 
 T["a Kiro pane in nvim's window wins over one in another window"] = function()
@@ -252,6 +286,27 @@ T["<leader>kp opens a scratch prompt; sending empties it and u brings it back"] 
   H.eq(child.lua_get("#vim.api.nvim_list_wins()"), before + 1)
   H.eq(vim.fn.glob(H.tmp .. "/kiro*prompt*"), "")
   H.eq(H.problems(child), {})
+end
+
+T["the prompt keeps its text when nothing was sent"] = function()
+  local _, log = kiro(nvim_pane, { no_bracket = true })
+  start()
+  child.type_keys(" kp")
+  set_lines({ "keep me" })
+  warnings_after(" ks")
+  H.eq(child.api.nvim_buf_get_lines(0, 0, -1, false), { "keep me" })
+  H.eq(received(log), "")
+end
+
+T["sending a selection from the prompt keeps the prompt's text"] = function()
+  local _, log = kiro(nvim_pane)
+  start()
+  child.type_keys(" kp")
+  set_lines({ "one", "two" })
+  child.type_keys("V", " ks")
+  wait_received(log, "\27[200~one\27[201~")
+  vim.uv.sleep(200)
+  H.eq(child.api.nvim_buf_get_lines(0, 0, -1, false), { "one", "two" })
 end
 
 return T
