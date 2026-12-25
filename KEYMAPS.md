@@ -188,6 +188,17 @@ Write a prompt in nvim and paste it into Kiro CLI, with Kiro's chat still visibl
 - Outside tmux, `nv` is plain `nvim`.
 - For a separate, independent nvim, run `command nvim`.
 
+## Opening a repo: `dev-tmux`
+
+`dev-tmux` opens the usual layout for the repo you're in, in a tmux session named after the repo:
+
+- Kiro CLI on the left half, `nv` top right, and a shell bottom right for tests, commands, and commits. Focus starts on Kiro.
+- Run it again, from inside or outside tmux, to go back to that session. It never makes a second one.
+- Inside tmux it switches to the session. Outside tmux it attaches. It never starts tmux inside tmux.
+- `dev-tmux ~/Github/foo` does the same for another folder. Outside a git repo, the session is named after the folder.
+- Session names keep letters, digits, `-` and `_`. Anything else becomes `_`, so `my.repo` becomes `my_repo`.
+- Each pane is a normal shell with the command typed in, so quitting Kiro or nvim leaves a shell there. `nv file` in the bottom pane opens the file in the top-right nvim.
+
 ## tmux (prefix is Ctrl-s)
 
 Press `Ctrl-s`, let go, then the key.
@@ -201,21 +212,30 @@ Press `Ctrl-s`, let go, then the key.
 | `z` | prefix | Zoom / unzoom the current pane |
 | `x` | prefix | Close the current pane |
 | `[` | prefix | Copy mode (scroll and select) |
+| `u` | prefix | Copy mode, scrolled up half a page |
+| `C-u` | prefix | Same as `u`, with Ctrl still held |
 | `r` | prefix | Reload tmux config |
 | `d` | prefix | Detach (`tmux attach` to come back) |
 
-In copy mode (`Ctrl-s [`, or scroll up with the mouse):
+In copy mode (`Ctrl-s u`, `Ctrl-s [`, or scroll up with the mouse):
 
 | Keys | Mode | Action |
 |---|---|---|
+| `C-u` / `C-d` | copy | Half a page up / down |
+| `C-b` / `C-f` | copy | A page up / down |
+| `k` / `j` | copy | A line up / down |
+| `g` / `G` | copy | Top / bottom of the history |
 | `v` | copy | Start selecting |
 | `C-v` | copy | Switch to block selection |
 | `y` | copy | Copy to the macOS clipboard |
 | `/` | copy | Search down (`?` up, `n` next) |
-| `Escape` | copy | Leave copy mode |
+| `Escape` / `q` | copy | Leave copy mode |
 
 - Mouse: dragging selects within one pane and copies when you let go. Hold `Option` while dragging to use iTerm's own selection, which can cross panes.
 - Copying from Kiro's chat: use the mouse drag, or `Ctrl-s [`, then `v`, move, `y`.
+- Reading back through Kiro's chat: in the Kiro pane, `Ctrl-s u` scrolls up half a page, then the keys above move like in nvim. `q` goes back to Kiro's prompt. The mouse wheel scrolls the same history.
+- Kiro folds long tool output into a `lines hidden` row. Press `Ctrl-o` in Kiro to print it in full, or type `/transcript` to read the whole chat in `less`, which takes the same keys.
+- In Kiro's `/fullscreen` mode, the chat isn't in tmux's history. Scroll there with `PageUp` / `PageDown`, and `Home` / `End` when the prompt is empty.
 
 ## Built-in keys worth knowing
 
@@ -233,3 +253,8 @@ These come with Neovim; nothing in the config defines them.
 | `gcc` / `gc` | n / v | Toggle comment |
 | `<C-w>v` / `<C-w>s` | n | Split right / below |
 | `<C-o>` / `<C-i>` | n | Jump back / forward |
+| `<C-d>` / `<C-u>` | n | Scroll half a page down / up |
+| `<C-f>` / `<C-b>` | n | Scroll a page down / up |
+| `}` / `{` | n | Next / previous blank line |
+| `gg` / `G` | n | First / last line |
+| `zz` | n | Center the cursor line on screen |

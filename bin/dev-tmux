@@ -1,0 +1,48 @@
+#!/bin/zsh -f
+# dev-tmux: open this repo's tmux session with the usual layout, or go back to it.
+#
+#   dev-tmux        for the current folder
+#   dev-tmux dir    for another folder
+#
+# Kiro CLI on the left half, nv top right, a shell bottom right.
+setopt err_exit no_unset pipe_fail
+
+usage="usage: dev-tmux [dir]"
+if [[ ${1-} == (-h|--help) ]]; then
+  print -r -- "$usage"
+  exit 0
+fi
+if (( $# > 1 )) || [[ ${1-} == -* ]]; then
+  print -ru2 -- "$usage"
+  exit 2
+fi
+
+dir=${1:-$PWD}
+if [[ ! -d $dir ]]; then
+  print -ru2 -- "dev-tmux: not a directory: $dir"
+  exit 1
+fi
+dir=${dir:A}
+root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=$dir
+name=${${root:t}//[^A-Za-z0-9_-]/_}
+[[ -n $name ]] || name=dev
+
+if ! tmux has-session -t "=$name" 2>/dev/null; then
+  cwd=${root//\#/##}
+  size=(-x - -y -)
+  if [[ -n ${TMUX-} ]]; then
+    client=($(tmux display-message -p '#{client_width} #{client_height}' 2>/dev/null || true))
+    if (( ${#client} == 2 )); then size=(-x $client[1] -y $client[2]); fi
+  fi
+  kiro=$(tmux new-session -d -s "$name" -c "$cwd" "${size[@]}" -P -F '#{pane_id}')
+  editor=$(tmux split-window -h -l 50% -t "$kiro" -c "$cwd" -P -F '#{pane_id}')
+  tmux split-window -v -l 40% -t "$editor" -c "$cwd"
+  tmux send-keys -t "$kiro" kiro-cli Enter
+  tmux send-keys -t "$editor" nv Enter
+  tmux select-pane -t "$kiro"
+fi
+
+if [[ -n ${TMUX-} ]]; then
+  exec tmux switch-client -t "=$name"
+fi
+exec tmux attach-session -t "=$name"

@@ -18,6 +18,7 @@ IDEAS.md             possible future work, with a short pitch for each
 Makefile             make lint / make test / make check / make bootstrap
 install.sh           links configs into $HOME, idempotent, backs up what it replaces
 bin/nv.zsh           nv: one nvim per tmux session (sourced from ~/.zshrc)
+bin/dev-tmux         dev-tmux: Kiro / nv / shell layout for a repo (linked into ~/.local/bin)
 codebook/            codebook.example.toml is committed; codebook.toml is the personal, gitignored word list
 fonts/               JetBrainsMono Nerd Font Mono and its license (OFL.txt)
 iterm/               Breadog color preset, the source of the palette
@@ -45,6 +46,7 @@ nvim/
 | A language server, linter, or formatter | `nvim/lua/config/tools.lua` (installed by Mason, not Homebrew). |
 | A Homebrew dependency | `DEPENDENCIES.md`, the `brew install` line in `README.md`, and the explanation list. |
 | `bin/nv.zsh` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
+| `bin/dev-tmux` | `test_dev_tmux.lua`, and the `dev-tmux` sections in `README.md` and `KEYMAPS.md`. |
 | `tmux/.tmux.conf` | `test_tmux.lua` and the tmux section of `KEYMAPS.md`. |
 | `install.sh` | Keep it safe to re-run: check before appending, back up before replacing. |
 | A file or folder in the layout above | This file. |
