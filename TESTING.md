@@ -58,6 +58,7 @@ A stuck test fails instead of hanging the run:
 | `test_github.lua` | `<leader>hP` with a fake `gh`: lists open PRs with drafts marked, no preview, the `gh pr list` arguments, doesn't block while gh runs, picking a PR opens its diff from a local `origin` with the PR's base and without checking anything out, cancel, gh failing, no open PRs, gh missing |
 | `test_autosave.lua` | Autosave timing (normal and insert mode, debounce, buffer switch), never formats, skipped buffers, silent reload (focused, unfocused, splits), conflict keeps edits in undo, deleted files |
 | `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
+| `test_kiro.lua` | `<leader>ks`/`<leader>kp` with a fake `kiro-cli` in a private tmux server: the buffer or selection arrives as one bracketed paste with no Enter, focus moves to Kiro, Kiro in nvim's window wins, other windows, picker and cancel, copy mode, bracketed paste off, no Kiro pane, never nvim's own pane, outside tmux, empty buffer, the scratch prompt (not autosaved, emptied after sending, `u` restores, reused) |
 | `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
 | `test_install.lua` | `install.sh` against a throwaway `$HOME`: config links, `.zshrc` lines added once, fonts, re-running changes nothing, backups and `restore.sh` |
 | `test_plugins.lua` | Installed commits match `lazy-lock.json`, tagged plugins sit on a release tag, removed old plugins stay gone |
@@ -82,6 +83,7 @@ These need a real terminal, your accounts, or your eyes. Run through them once a
 - [ ] Copy from Kiro CLI's chat with a mouse drag, then paste into nvim. If Kiro captures the mouse, use `Ctrl-s [`, `v`, `y`.
 - [ ] Shift+Enter in Kiro CLI inside tmux inserts a newline instead of sending.
 - [ ] Paste a multi-line block into Kiro CLI inside tmux: it arrives as one paste, not line by line.
+- [ ] With Kiro CLI and nv in one tmux window, `<leader>ks` on a multi-line buffer puts the whole text in Kiro's input as one paste, focuses Kiro, and sends nothing until you press Enter. Kiro's chat stays visible the whole time.
 - [ ] `<leader>ho` lists PRs for a github.com repo (needs `gh auth login`).
 - [ ] On a checked-out PR branch, `<leader>hO` shows the real file on the right, and LSP works there (hover, `<leader>gd`).
 - [ ] `<leader>hP` in a real GitHub repo lists its open PRs and opens one in the diff view without changing the branch.

@@ -25,7 +25,7 @@ tmux/.tmux.conf      tmux config (~/.tmux.conf links here)
 .github/workflows/   CI: runs make lint on every PR
 nvim/
   init.lua           entry point
-  lua/config/        options, keymaps, autocmds, LSP, git, GitHub, autosave/reload, statusline, tabs, tools
+  lua/config/        options, keymaps, autocmds, LSP, git, GitHub, Kiro, autosave/reload, statusline, tabs, tools
   lua/plugins/       lazy.nvim specs, one file per area
   lua/theme/         Breadog colorscheme and palette
   after/ftplugin/    per-filetype indent (2-space types)
