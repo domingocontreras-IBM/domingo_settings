@@ -30,3 +30,6 @@ map(
 
 -- Git keymaps (<leader>h): config/git.lua
 require("config.git").keymaps()
+
+-- Kiro keymaps (<leader>k): config/kiro.lua
+require("config.kiro").keymaps()

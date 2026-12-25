@@ -55,6 +55,7 @@ return {
         { "<leader>f", group = "Find" },
         { "<leader>g", group = "Go to" },
         { "<leader>h", group = "Git" },
+        { "<leader>k", group = "Kiro" },
         { "<leader>t", group = "Toggles" },
       },
     },

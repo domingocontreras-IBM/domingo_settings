@@ -9,7 +9,7 @@ DEPS := $(TESTS)/.deps
 # tools are read from the real data dir (~/.local/share/nvim), so run
 # `make bootstrap` first on a new machine.
 TMP := $(shell mktemp -d "$${TMPDIR:-/tmp}/nvim-v2-test.XXXXXX")
-TEST_ENV := NVIM_V2_TEST=1 XDG_STATE_HOME=$(TMP)/state XDG_CACHE_HOME=$(TMP)/cache XDG_CONFIG_HOME=$(TMP)/config NVIM_V2_TEST_TMP=$(TMP)
+TEST_ENV := env -u TMUX -u TMUX_PANE NVIM_V2_TEST=1 XDG_STATE_HOME=$(TMP)/state XDG_CACHE_HOME=$(TMP)/cache XDG_CONFIG_HOME=$(TMP)/config NVIM_V2_TEST_TMP=$(TMP)
 # Hard cap per test file (seconds). Each test case also has a 45s cap (nvim/tests/helpers.lua).
 FILE_TIMEOUT ?= 180
 FILES := $(if $(FILE),$(FILE),$(wildcard $(TESTS)/test_*.lua))

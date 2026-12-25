@@ -21,6 +21,7 @@ Possible future work. Nothing here is built yet. Each idea has a short pitch and
 - A global `~/.config/workmux/config.yaml` in this repo: `mode: session`, `worktree_dir: ~/worktrees/{project}`, the three windows, `post_create` hooks, `default_session` to return to the main session.
 - `brew install raine/workmux/workmux`, added to `DEPENDENCIES.md`.
 - Optional: a Kiro custom agent whose hooks call `workmux set-window-status`, so the dashboard shows which Kiro is working or done. workmux lists Kiro status tracking as not yet supported, so this is manual.
+- `<leader>ks` needs no change: it only looks for Kiro in nvim's own tmux session, so each task's nv sends to that task's Kiro.
 
 ## `nv` keyed on the git checkout root
 

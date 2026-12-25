@@ -151,6 +151,20 @@ The gutter shows a solid green bar for added lines, a dashed blue bar for change
 - `:CodeDiff pr 123` opens a PR in the diff view. `:Octo pr list` / `<leader>ho` is for reading and writing GitHub review comments.
 - `<leader>hO` shows the real file on the right side, so LSP and `<leader>gd` work while you comment. That side is read-only until `:set modifiable`, then autosave writes your edits to the file. On another branch, Octo asks to check out the PR: answer No to stay on your branch, and both sides show GitHub's version.
 
+## Kiro
+
+Write a prompt in nvim and paste it into Kiro CLI, with Kiro's chat still visible. Nothing is submitted: read it over in Kiro, then press Enter there.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<leader>kp` | n | Open Kiro prompt |
+| `<leader>ks` | n | Send buffer to Kiro |
+| `<leader>ks` | v | Send selection to Kiro |
+
+- Kiro is the pane in this tmux session running `kiro-cli`, preferably in the same window as nvim. With several, a picker asks which one. Focus moves to Kiro after sending.
+- `<leader>kp` opens a markdown scratch buffer below. It isn't a file, so autosave never writes it. Sending it empties it; `u` brings the text back.
+- If Kiro's pane is scrolled back (copy mode), sending leaves copy mode first.
+
 ## Toggles
 
 | Keys | Mode | Action |

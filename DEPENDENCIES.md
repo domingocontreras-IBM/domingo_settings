@@ -18,7 +18,7 @@ Optional:
 
 - `terraform` (`brew install hashicorp/tap/terraform`): `<leader>cf` on `.tf` files runs `terraform fmt`. Already installed on this machine.
 
-Also needed: Xcode Command Line Tools (`xcode-select --install`), which provide the C compiler that tree-sitter parsers are built with.
+Also needed: Xcode Command Line Tools (`xcode-select --install`), which provide the C compiler that tree-sitter parsers are built with. The test suite also uses it to build its fake `kiro-cli`.
 
 ## Machine-specific note
 
