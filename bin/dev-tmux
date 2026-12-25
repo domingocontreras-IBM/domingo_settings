@@ -28,9 +28,15 @@ name=${${root:t}//[^A-Za-z0-9_-]/_}
 [[ -n $name ]] || name=dev
 
 if ! tmux has-session -t "=$name" 2>/dev/null; then
-  kiro=$(tmux new-session -d -s "$name" -c "$root" -x - -y - -P -F '#{pane_id}')
-  editor=$(tmux split-window -h -l 50% -t "$kiro" -c "$root" -P -F '#{pane_id}')
-  tmux split-window -v -l 40% -t "$editor" -c "$root"
+  cwd=${root//\#/##}
+  size=(-x - -y -)
+  if [[ -n ${TMUX-} ]]; then
+    client=($(tmux display-message -p '#{client_width} #{client_height}' 2>/dev/null || true))
+    if (( ${#client} == 2 )); then size=(-x $client[1] -y $client[2]); fi
+  fi
+  kiro=$(tmux new-session -d -s "$name" -c "$cwd" "${size[@]}" -P -F '#{pane_id}')
+  editor=$(tmux split-window -h -l 50% -t "$kiro" -c "$cwd" -P -F '#{pane_id}')
+  tmux split-window -v -l 40% -t "$editor" -c "$cwd"
   tmux send-keys -t "$kiro" kiro-cli Enter
   tmux send-keys -t "$editor" nv Enter
   tmux select-pane -t "$kiro"

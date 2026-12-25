@@ -1,16 +1,23 @@
 -- bin/dev-tmux: Kiro on the left half, nv top right, a shell bottom right.
 -- TMUX_TMPDIR points at a throwaway folder, so dev-tmux's own `tmux` calls
--- reach a private server, never your real sessions. A second private server
--- ("outer") plays the terminal: a client attached from its pane is what
--- dev-tmux attaches or switches.
+-- reach a private server, never your real sessions. The tests address that
+-- server by its socket path, never by the "default" label your real server
+-- uses. A second private server ("outer") plays the terminal: a client
+-- attached from its pane is what dev-tmux attaches or switches.
 local H = require("helpers")
 
 local bin = H.repo .. "/bin"
-local base, sockdir, env
+local base, sockdir, server, outer_server, env
 
 local function run(cmd) return H.sh(cmd, { env = env }) end
-local function tmux(...) return run(vim.list_extend({ "tmux", "-L", "default" }, { ... })) end
-local function outer(...) return run(vim.list_extend({ "tmux", "-L", "outer", "-f", "/dev/null" }, { ... })) end
+local function tmux(...)
+  return run(vim.list_extend({ "tmux", "-S", (assert(server, "no private tmux server")) }, { ... }))
+end
+local function outer(...)
+  return run(
+    vim.list_extend({ "tmux", "-S", (assert(outer_server, "no private tmux server")), "-f", "/dev/null" }, { ... })
+  )
+end
 local function lines(s) return vim.split(vim.trim(s), "\n", { trimempty = true }) end
 
 local function wait_for(fn, timeout, what)
@@ -126,9 +133,22 @@ local T = MiniTest.new_set({
     pre_case = function()
       local id = string.format("%d", vim.uv.hrtime() % 1000000)
       base = "/tmp/v2dt-" .. id -- short: tmux and nvim socket paths max out at 104 chars
+      local tmux_dir = string.format("%s/tmux-%d", base, vim.uv.getuid())
+      server = tmux_dir .. "/default"
+      outer_server = base .. "/outer"
       sockdir = base .. "/s"
       local zdot = base .. "/zdot"
       local fakebin = base .. "/fakebin"
+      env = {
+        TMUX = "",
+        TMUX_PANE = "",
+        TMUX_TMPDIR = base,
+        ZDOTDIR = zdot,
+        SHELL = "/bin/zsh",
+        NV_SOCKET_DIR = sockdir,
+        NVIM_V2_TEST = "1",
+      }
+      vim.fn.mkdir(tmux_dir, "p", tonumber("700", 8))
       for _, d in ipairs({ sockdir, zdot, fakebin }) do
         vim.fn.mkdir(d, "p")
       end
@@ -144,30 +164,7 @@ local T = MiniTest.new_set({
         "source " .. H.repo .. "/bin/nv.zsh",
         "PROMPT='%# '",
       }, zdot .. "/.zshrc")
-      env = {
-        TMUX = "",
-        TMUX_PANE = "",
-        TMUX_TMPDIR = base,
-        ZDOTDIR = zdot,
-        SHELL = "/bin/zsh",
-        NV_SOCKET_DIR = sockdir,
-        NVIM_V2_TEST = "1",
-      }
-      run({
-        "tmux",
-        "-L",
-        "default",
-        "-f",
-        H.repo .. "/tmux/.tmux.conf",
-        "new-session",
-        "-d",
-        "-s",
-        "home",
-        "-x",
-        "200",
-        "-y",
-        "50",
-      })
+      tmux("-f", H.repo .. "/tmux/.tmux.conf", "new-session", "-d", "-s", "home", "-x", "200", "-y", "50")
     end,
     post_case = function()
       for _, sock in ipairs(vim.fn.glob(sockdir .. "/*.sock", true, true)) do
@@ -176,6 +173,7 @@ local T = MiniTest.new_set({
       pcall(outer, "kill-server")
       pcall(tmux, "kill-server")
       vim.fn.delete(base, "rf")
+      base, sockdir, server, outer_server, env = nil, nil, nil, nil, nil
     end,
   },
 })
@@ -194,6 +192,19 @@ T["opens Kiro on the left half, nv top right and a shell bottom right"] = functi
   H.eq(nv.cmd, "nvim")
   H.eq(shell.cmd, "zsh")
   H.eq(screen(kiro.id):find("fake-kiro-cli cwd=" .. repo, 1, true) ~= nil, true)
+end
+
+T["inside tmux the layout fits the terminal, not the pane dev-tmux ran in"] = function()
+  local repo = git_repo("small")
+  attach_home()
+  tmux("split-window", "-h", "-l", "60", "-t", "=home:")
+  tmux("split-window", "-v", "-l", "15", "-t", "=home:")
+  H.eq(dev_tmux_inside(repo), "0")
+  local kiro, _, shell = unpack(wait_for_layout("small"))
+  local size = lines(tmux("display-message", "-p", "-t", "=small:", "#{window_width}\n#{window_height}"))
+  local width, height = tonumber(size[1]), tonumber(size[2])
+  H.eq(math.abs(kiro.width - width / 2) <= 1, true)
+  H.eq(math.abs(shell.height - height * 0.4) <= 1, true)
 end
 
 T["focus starts on the Kiro pane"] = function()
@@ -265,6 +276,18 @@ T["outside a git repo the session is named after the folder, made safe for tmux"
   wait_for_layout("plain_folder_v2")
   H.eq(clients(), { "plain_folder_v2" })
   H.eq(panes("plain_folder_v2")[3].path, dir)
+end
+
+T["a # in the folder path is not read as a tmux format"] = function()
+  vim.fn.mkdir(base .. "/hash#dir", "p") -- where the panes would land if ## were read as a format
+  local dir = base .. "/hash##dir"
+  vim.fn.mkdir(dir, "p")
+  dir = vim.uv.fs_realpath(dir)
+  attach_home()
+  H.eq(dev_tmux_inside(dir), "0")
+  for _, p in ipairs(wait_for_layout("hash__dir")) do
+    H.eq(p.path, dir)
+  end
 end
 
 T["takes a folder argument"] = function()
