@@ -10,6 +10,7 @@ A macOS terminal setup: Neovim, tmux, iTerm colors and fonts, and the `nv` shell
 
 ```
 AGENTS.md            this file
+WORKFLOW.md          how agent-run changes go from plan to merged PR
 README.md            short intro and setup steps
 KEYMAPS.md           every key; nvim/tests/test_keymaps.lua checks it against the real mappings
 DEPENDENCIES.md      Homebrew packages; nvim/tests/test_dependencies.lua checks they're installed
@@ -24,6 +25,7 @@ fonts/               JetBrainsMono Nerd Font Mono and its license (OFL.txt)
 iterm/               Breadog color preset, the source of the palette
 tmux/.tmux.conf      tmux config (~/.tmux.conf links here)
 .github/workflows/   CI: runs make lint on every PR
+.work/               agent handoff files per branch (gitignored, see WORKFLOW.md)
 nvim/
   init.lua           entry point
   lua/config/        options, keymaps, autocmds, LSP, git, GitHub, Kiro, autosave/reload, statusline, tabs, tools
@@ -60,13 +62,23 @@ nvim/
 
 Tests should never touch the owner's real state. Use `H.tmp` for files, `H.git_repo()` for repos, private tmux servers (`tmux -L`), and `H.dictionary()` for spelling. Tests should not need the network. `TESTING.md` explains how to write tests that don't hang.
 
+## Agent workflow
+
+Changes run by agents (plan, implement, review, merge) follow [WORKFLOW.md](WORKFLOW.md). These safety rules apply to every agent, whatever the task:
+
+- Never print environment variables (`env`, `printenv`). `~/.zshenv` holds secrets.
+- Every tmux call in a test or experiment goes to a private server, addressed by socket path or a unique `-L` name. Never `-L default`, which is the owner's real server.
+- Start fake programs by absolute path. A bare `kiro-cli` runs the real Kiro.
+- Never press Enter in tmux copy mode without a selection: it empties the clipboard. Tests use a fake `pbcopy`.
+- Only the main session merges. Agents never force-push or run `install.sh` against the real `$HOME`.
+
 ## Git and GitHub
 
 - Work on a feature branch, ideally in its own worktree, and open a PR into `main`. `main` requires a PR, an up-to-date branch, and a passing `lint` check. No approvals are required.
 - This personal repo does not use Jira or other ticket IDs. Leave them out of commits, branches, and PRs.
 - Commit messages: a short imperative summary, for example `Fix hD diffing against the tip of main`.
 - PR titles: lowercase, concrete, under about 70 characters, no trailing period. Name the actual change.
-- PR bodies: at most two plain sentences. The first says what was wrong, in the past tense. The second starts with "This PR" and says what changes and what keeps working.
+- PR bodies: at most two plain sentences. The first says what was wrong, in the past tense. The second starts with "This PR" and says what changes and what keeps working. Write keys as plain words ("Space hg"), because GitHub hides `<leader>`.
 - Never commit `codebook/codebook.toml`, tokens, work hostnames, internal project names, or anything from `~/.config` outside this repo. Run `gitleaks git` and `gitleaks dir .` before pushing anything new.
 
 ## Style
