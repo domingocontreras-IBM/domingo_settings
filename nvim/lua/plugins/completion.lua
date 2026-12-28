@@ -23,6 +23,7 @@ return {
           markdown = { "lsp", "path" },
           text = { "lsp", "path" },
           gitcommit = { "lsp", "path" },
+          octo = { "lsp", "path" },
         },
         providers = {
           lsp = {

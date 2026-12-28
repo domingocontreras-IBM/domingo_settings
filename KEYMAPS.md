@@ -45,7 +45,7 @@ The completion menu opens on its own while you type, with nothing selected.
 - `<Up>`/`<Down>` or `<C-n>`/`<C-p>`: move through the menu.
 - `<C-e>`: close the menu. `<C-Space>`: open it.
 - The docs popup shows for the item you picked.
-- Markdown, plain text, and commit messages don't suggest plain words from the file. Code files do, next to the language server's suggestions. There are no snippets.
+- Markdown, plain text, commit messages, and Octo PR comments don't suggest plain words from the file. In code files, plain words show up only when the language server has nothing to suggest. There are no snippets.
 
 ## Find
 

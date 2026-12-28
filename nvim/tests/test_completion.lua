@@ -7,12 +7,31 @@ local T = H.new_set(child)
 
 local menu_open = "require('blink.cmp').is_menu_visible()"
 local providers = "require('blink.cmp.sources.lib').get_enabled_provider_ids('default')"
+-- blink.cmp only starts listening for typed keys once its async fuzzy matcher
+-- check (a git subprocess) returns, so keys typed before that are never seen.
+local blink_listening = "require('blink.cmp.completion.trigger').buffer_events ~= nil"
 
 local function edit(name, lines)
   local dir = string.format("%s/completion-%d", H.tmp, vim.uv.hrtime())
   vim.fn.mkdir(dir, "p")
   vim.fn.writefile(lines, dir .. "/" .. name)
   child.cmd("edit " .. vim.fn.fnameescape(dir .. "/" .. name))
+  H.wait(child, blink_listening, 10000)
+end
+
+-- True once blink has finished every request for the context typed at `line`,
+-- including the case where cached results answer it without a new event.
+local function settled_on(line)
+  return string.format(
+    [[(function()
+      local context = require('blink.cmp.completion.trigger').context
+      local queue = require('blink.cmp.sources.lib').completions_queue
+      return context ~= nil and context.line == %q and queue ~= nil and queue.id == context.id
+        and queue.cached_items_by_provider ~= nil and queue.queued_request_context == nil
+        and queue.request.status ~= require('blink.cmp.lib.async').STATUS.RUNNING
+    end)()]],
+    line
+  )
 end
 
 local function nothing_selected()
@@ -69,23 +88,29 @@ T["code: C-e closes the menu and C-Space opens it again"] = function()
 end
 
 T["prose"] = MiniTest.new_set({
-  parametrize = { { "notes.md", "markdown" }, { "notes.txt", "text" }, { "COMMIT_EDITMSG", "gitcommit" } },
+  parametrize = {
+    { "notes.md", "markdown" },
+    { "notes.txt", "text" },
+    { "COMMIT_EDITMSG", "gitcommit" },
+    { "pr-comment", "octo" },
+  },
 })
 
 T["prose"]["offers no buffer words and Enter makes a newline"] = function(name, filetype)
   edit(name, { "Elephants remember everything elephants see." })
+  if child.bo.filetype == "" then child.bo.filetype = filetype end
   H.eq(child.bo.filetype, filetype)
   child.lua([[
-    _G.__offered, _G.__answered = {}, false
+    _G.__offered = {}
     require("blink.cmp.sources.lib").completions_emitter:on(function(e)
       for source, items in pairs(e.items) do
         for _, item in ipairs(items) do table.insert(_G.__offered, source .. ":" .. item.label) end
       end
-      if e.context.get_line() == "eleph" then _G.__answered = true end
     end)
   ]])
   child.type_keys("Go", "eleph")
-  H.wait(child, "_G.__answered")
+  H.wait(child, settled_on("eleph"))
+  H.eq(child.lua_get("require('blink.cmp.completion.trigger').context.providers"), { "lsp", "path" })
   H.eq(child.lua_get("_G.__offered"), {})
   H.eq(child.lua_get(menu_open), false)
   child.type_keys("<CR>")
