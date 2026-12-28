@@ -54,6 +54,7 @@ A stuck test fails instead of hanging the run:
 | `test_theme.lua` | Palette matches `iterm/Breadog.itermcolors`, contrast ratios for text and signs, no broken highlight links, `:terminal` colors |
 | `test_keymaps.lua` | `KEYMAPS.md` and the real keymaps match in both directions; every leader key has a description |
 | `test_python.lua` | basedpyright/ruff/codebook attach; `.venv` python and ruff are used (Mason ruff otherwise); diagnostics; `pyproject.toml` rules; `<leader>cf` output; saving never formats; `<leader>gd`; add-to-dictionary; a missing dictionary is created from the example; completion popup without snippets |
+| `test_completion.lua` | Completion menu with real keys: opens with nothing selected, `<CR>` makes a new line unless an item was picked with `<C-n>`, `<Tab>` accepts the first item, `<C-e>` closes and `<C-Space>` opens the menu; code files offer buffer words; markdown, text, commit messages, and Octo buffers offer none |
 | `test_languages.lua` | Servers attach and treesitter highlights for YAML, JSON, TOML, Markdown, Terraform, Dockerfile, compose, bash, Lua; formatter output per file type; hadolint; dictionary words; all Mason tools and parsers installed |
 | `test_ui.lua` | Picker (files without gitignored, grep, preview layout, code-action menu), file tree (toggle, dotfiles, dimmed gitignored, follow file, tree keys, `v` split, new file, outside changes, `nvim .`), tabs, statusline, which-key, autopairs, indent guides, sticky scroll, CSV |
 | `test_git.lua` | Gutter signs and colors, untracked files, blame text including "Not Committed Yet", blame toggle, `]h`/`[h`, preview and reset, `<leader>hg` gutter against the branch's merge base (new files, toggling back, origin/main, no base), changed-files list, diff view and colors, `<leader>hD` (merge-base default, fetches origin first, warns and still opens when the fetch fails, typed refs, cancel), statusline git info, default branch detection (origin's HEAD, then origin/main, origin/master, main, master), octo setup (offline, with a stub `gh`), octo reviews use local files, octo's `BufEnter` hook is quiet with no review open |
@@ -82,6 +83,7 @@ These need a real terminal, your accounts, or your eyes. Run through them once a
 
 - [ ] iTerm shows the theme as expected: nvim, tmux borders and the shell all use the same Breadog colors; icons render (JetBrainsMono Nerd Font Mono).
 - [ ] Mouse: scrolling in nvim and in the Kiro pane; clicking a tab in the tab bar; clicking a file in the tree.
+- [ ] In nvim inside tmux, `Ctrl-Space` in insert mode opens the completion menu, and in a markdown file Enter after a word makes a new line.
 - [ ] Ctrl+click on a symbol in nvim jumps to its definition (iTerm may treat Ctrl+click as right-click; `<leader>gd` always works).
 - [ ] Copy from Kiro CLI's chat with a mouse drag, then paste into nvim. If Kiro captures the mouse, use `Ctrl-s [`, `v`, `y`.
 - [ ] In the Kiro pane (`kiro-cli chat`, and `kiro-cli --v2`), `Ctrl-s u` scrolls back through the chat, `C-u`/`C-d`/`C-b`/`C-f`/`k`/`j`/`g`/`G` and `/` move as in nvim, and `q` returns to Kiro's prompt with the draft intact.

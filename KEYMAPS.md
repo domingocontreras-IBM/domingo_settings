@@ -36,6 +36,17 @@ Code navigation lives under `<leader>g`. Code actions live under `<leader>c`.
 - For Python, `<leader>cf` runs the project's ruff: safe fixes, then import sorting, then formatting, all following `pyproject.toml`.
 - Spelling: on a flagged word, `<leader>ca` offers fixes and "Add to dictionary". Both add options write to the global list in `codebook/codebook.toml`.
 
+## Completion
+
+The completion menu opens on its own while you type, with nothing selected.
+
+- `<Enter>`: new line, unless you picked an item with the arrows or `<C-n>`/`<C-p>`. Then it accepts that item.
+- `<Tab>`: accept the picked item, or the first one if you didn't pick.
+- `<Up>`/`<Down>` or `<C-n>`/`<C-p>`: move through the menu.
+- `<C-e>`: close the menu. `<C-Space>`: open it.
+- The docs popup shows for the item you picked.
+- Markdown, plain text, commit messages, and Octo PR comments don't suggest plain words from the file. In code files, plain words show up only when the language server has nothing to suggest. There are no snippets.
+
 ## Find
 
 The picker opens in a floating window with a preview on the right. Inside it: type to filter, `<C-j>`/`<C-k>` or arrows to move, `<Enter>` to open, `<C-v>` to open in a split on the right, `<C-s>` to open in a split below, `<Esc>` to close.
