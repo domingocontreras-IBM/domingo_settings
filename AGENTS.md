@@ -14,7 +14,7 @@ WORKFLOW.md          how agent-run changes go from plan to merged PR
 README.md            short intro and setup steps
 KEYMAPS.md           every key; nvim/tests/test_keymaps.lua checks it against the real mappings
 DEPENDENCIES.md      Homebrew packages and how every version is pinned; nvim/tests/test_dependencies.lua checks them
-deps.lock            exact Homebrew versions; install.sh brew-pins them
+deps.lock            exact Homebrew and release-binary versions; install.sh brew-pins the first and installs the second
 TESTING.md           how the suite works, what each test file covers, the manual checklist
 IDEAS.md             possible future work, with a short pitch for each
 Makefile             make lint / make test / make check / make bootstrap / make lock
@@ -49,7 +49,7 @@ nvim/
 | A plugin | Pin it with `version = "^<major>"` when it has release tags, update `nvim/lazy-lock.json`, and keep `test_plugins.lua` passing. Prefer actively maintained plugins. |
 | A language server, linter, or formatter | `nvim/lua/config/tools.lua` (installed by Mason, not Homebrew), and its exact version in `nvim/mason-lock.json`. |
 | A Homebrew dependency | `deps.lock`, `DEPENDENCIES.md`, the `brew install` line in `README.md`, and the explanation list (`test_dependencies.lua` checks they agree). |
-| A dependency's version (adding one, updating one, or finding one that floats) | Record the exact version in its lock (`deps.lock`, `nvim/mason-lock.json`, `nvim/lazy-lock.json`, or a commit SHA in `.github/workflows/`), follow "Updating dependencies" in `TESTING.md`, and add a drift test if nothing checks it yet. |
+| A dependency's version (adding one, updating one, or finding one that floats) | Record the exact version in its lock (`deps.lock` `brew` or `bin` lines, `nvim/mason-lock.json`, `nvim/lazy-lock.json`, or a commit SHA in `.github/workflows/`), follow "Updating dependencies" in `TESTING.md`, and add a drift test if nothing checks it yet. |
 | `bin/nv` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
 | `bin/dev-tmux` | `test_dev_tmux.lua`, and the `dev-tmux` sections in `README.md` and `KEYMAPS.md`. |
 | `tmux/.tmux.conf` | `test_tmux.lua` and the tmux section of `KEYMAPS.md`. |

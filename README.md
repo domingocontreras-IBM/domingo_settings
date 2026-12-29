@@ -14,7 +14,7 @@ Neovim, tmux, and iTerm setup for working next to Kiro CLI on macOS. Python firs
 git clone https://github.com/domingocontreras-IBM/domingo_settings ~/Github/domingo_settings
 cd ~/Github/domingo_settings
 brew install neovim tmux fzf ripgrep gh node
-./install.sh        # links ~/.config/nvim, ~/.tmux.conf and ~/.local/bin/{dev-tmux,nv}, adds alias nvim=nv to ~/.zshrc, installs fonts, pins the Homebrew packages
+./install.sh        # links ~/.config/nvim, ~/.tmux.conf and ~/.local/bin/{dev-tmux,nv,workmux}, adds alias nvim=nv to ~/.zshrc, installs fonts, pins the Homebrew packages
 make bootstrap      # plugins, Mason tools, treesitter parsers, and diff library at their locked versions
 make test
 ```

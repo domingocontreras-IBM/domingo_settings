@@ -16,14 +16,20 @@ brew install neovim tmux fzf ripgrep gh node
 Optional:
 
 - `terraform` (`brew install hashicorp/tap/terraform`): `<leader>cf` on `.tf` files runs `terraform fmt`. Already installed on this machine. Not pinned: it's optional, and work repos choose its version.
+- `uv`: workmux runs `uv sync` in new worktrees of Python projects. Not pinned: work repos choose it.
 
 Also needed: Xcode Command Line Tools (`xcode-select --install`), which provide git and the C compiler that tree-sitter parsers are built with. The test suite also uses the compiler to build its fake `kiro-cli`. git is Apple's (`/usr/bin/git`), and Apple updates it, so it isn't pinned.
+
+## Release binaries
+
+[workmux](https://github.com/raine/workmux) (MIT) gives each task its own git worktree and tmux session, and `dev-tmux` uses it. It isn't installed with Homebrew. `install.sh` downloads the exact release asset named in `deps.lock`, checks its sha256, keeps it in `~/.local/share/domingo_settings/bin/workmux-<version>/`, and links `~/.local/bin/workmux`. Don't use `workmux update`: the drift test catches it.
 
 ## Pinned versions
 
 | What | Lock | Held by | Checked by |
 |---|---|---|---|
 | Homebrew packages | `deps.lock` | `brew pin`, run by `install.sh` | `test_dependencies.lua` |
+| Release binaries (workmux) | `deps.lock` `bin` lines | `install.sh` (sha256-checked, versioned folder) | `test_dependencies.lua` |
 | nvim plugins | `nvim/lazy-lock.json` | `make bootstrap` (`:Lazy restore`) | `test_plugins.lua` |
 | Mason tools and the Mason registry | `nvim/mason-lock.json` | mason-tool-installer at startup, and `make bootstrap` | `test_plugins.lua` |
 | Treesitter parsers | the nvim-treesitter commit | `make bootstrap` | `test_plugins.lua` |

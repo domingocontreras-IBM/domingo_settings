@@ -6,12 +6,16 @@
 #   ~/.local/bin/dev-tmux -> bin/dev-tmux, ~/.local/bin/nv -> bin/nv, and ~/.zshrc puts ~/.local/bin on PATH (appended once)
 #   ~/Library/Fonts gets JetBrainsMono Nerd Font Mono if missing
 #   Homebrew packages in deps.lock get `brew pin` (BREW=<path> replaces brew; tests use a fake)
+#   deps.lock `bin` lines are downloaded, sha256-checked, kept in
+#   ~/.local/share/domingo_settings/bin/<name>-<version>/, and linked into ~/.local/bin
+#   (DEPS_LOCK=<path> replaces deps.lock; tests use a fixture)
 #
 # Anything replaced is moved to ~/.domingo_settings-backup-<timestamp>/, and a
 # restore.sh is written there that puts the previous files/links back.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEPS_LOCK="${DEPS_LOCK:-$REPO/deps.lock}"
 BACKUP="$HOME/.domingo_settings-backup-$(date +%Y%m%d%H%M%S)"
 
 backup() {
@@ -107,8 +111,44 @@ else
     if [ "$installed" != "$version" ]; then
       echo "warn $name is $installed, deps.lock says $version (see Updating dependencies in TESTING.md)"
     fi
-  done <"$REPO/deps.lock"
+  done <"$DEPS_LOCK"
 fi
+
+echo "Release binaries (deps.lock)"
+while read -r kind name version url sha _; do
+  [ "$kind" = bin ] || continue
+  dir="$HOME/.local/share/domingo_settings/bin/$name-$version"
+  if [ -x "$dir/$name" ]; then
+    echo "ok   $name $version"
+  else
+    rm -rf "$dir"
+    tmp="$(mktemp -d)"
+    if ! curl -fsSL -o "$tmp/archive" "$url" </dev/null; then
+      echo "fail $name: couldn't download $url. Nothing was installed." >&2
+      rm -rf "$tmp"
+      exit 1
+    fi
+    actual="$(shasum -a 256 "$tmp/archive" | cut -d ' ' -f 1)"
+    if [ "$actual" != "$sha" ]; then
+      echo "fail $name: $url has sha256 $actual, deps.lock says $sha. Nothing was installed." >&2
+      rm -rf "$tmp"
+      exit 1
+    fi
+    mkdir -p "$tmp/x"
+    tar -xzf "$tmp/archive" -C "$tmp/x"
+    if [ ! -f "$tmp/x/$name" ]; then
+      echo "fail $name: $url has no $name at the top level. Nothing was installed." >&2
+      rm -rf "$tmp"
+      exit 1
+    fi
+    chmod +x "$tmp/x/$name"
+    mkdir -p "$(dirname "$dir")"
+    mv "$tmp/x" "$dir"
+    rm -rf "$tmp"
+    echo "get  $name $version"
+  fi
+  link "$dir/$name" "$HOME/.local/bin/$name"
+done <"$DEPS_LOCK"
 
 echo
 echo "Done. On a new machine, next run: make bootstrap"

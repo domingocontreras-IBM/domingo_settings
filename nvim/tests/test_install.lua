@@ -2,7 +2,7 @@
 local H = require("helpers")
 local T = MiniTest.new_set()
 
-local home, brew_dir
+local home, brew_dir, fixture_lock, tarball, tarball_sha
 
 -- A fake `brew` that records calls: install.sh must never pin the real Homebrew.
 local fake_brew = [[#!/bin/bash
@@ -16,14 +16,31 @@ case "$1 $2" in
 esac
 ]]
 
+local function run_install(env)
+  return vim
+    .system({ "bash", H.repo .. "/install.sh" }, {
+      text = true,
+      env = vim.tbl_extend(
+        "force",
+        { HOME = home, BREW = brew_dir .. "/brew", PATH = brew_dir .. ":/usr/bin:/bin", DEPS_LOCK = fixture_lock },
+        env or {}
+      ),
+    })
+    :wait(60000)
+end
+
 local function install(env)
-  return H.sh({ "bash", H.repo .. "/install.sh" }, {
-    env = vim.tbl_extend(
-      "force",
-      { HOME = home, BREW = brew_dir .. "/brew", PATH = brew_dir .. ":/usr/bin:/bin" },
-      env or {}
-    ),
-  })
+  local res = run_install(env)
+  if res.code ~= 0 then error(("install.sh failed (%d)\n%s%s"):format(res.code, res.stdout, res.stderr), 2) end
+  return res.stdout
+end
+
+-- deps.lock's brew lines plus a `bin workmux 9.9.9` line served from a local
+-- file, so no case downloads anything.
+local function write_lock(sha)
+  local lines = vim.tbl_filter(function(l) return l:match("^brew ") end, vim.fn.readfile(H.repo .. "/deps.lock"))
+  table.insert(lines, ("bin workmux 9.9.9 file://%s %s"):format(tarball, sha))
+  vim.fn.writefile(lines, fixture_lock)
 end
 
 local function lock_brews()
@@ -60,9 +77,46 @@ T = MiniTest.new_set({
         table.insert(installed, name .. " " .. version)
       end
       vim.fn.writefile(installed, brew_dir .. "/installed")
+      local src = home .. "-src"
+      vim.fn.mkdir(src, "p")
+      vim.fn.writefile({ "#!/bin/sh", "echo 'workmux 9.9.9'" }, src .. "/workmux")
+      vim.uv.fs_chmod(src .. "/workmux", tonumber("755", 8))
+      tarball = home .. "-workmux.tgz"
+      H.sh({ "tar", "-czf", tarball, "-C", src, "workmux" })
+      tarball_sha = vim.split(H.sh({ "shasum", "-a", "256", tarball }), " ")[1]
+      fixture_lock = home .. "-deps.lock"
+      write_lock(tarball_sha)
     end,
   },
 })
+
+local function bin_dir() return home .. "/.local/share/domingo_settings/bin/workmux-9.9.9" end
+
+T["installs a release binary from deps.lock into a versioned folder and links it"] = function()
+  local out = install()
+  H.neq(out:find("get  workmux 9.9.9", 1, true), nil)
+  H.eq(vim.fn.executable(bin_dir() .. "/workmux"), 1)
+  H.eq(vim.uv.fs_readlink(home .. "/.local/bin/workmux"), bin_dir() .. "/workmux")
+  H.eq(vim.trim(H.sh({ home .. "/.local/bin/workmux", "--version" })), "workmux 9.9.9")
+end
+
+T["a second run keeps the installed binary without downloading"] = function()
+  install()
+  vim.fn.delete(tarball)
+  local out = install()
+  H.neq(out:find("ok   workmux 9.9.9", 1, true), nil)
+  H.eq(vim.uv.fs_readlink(home .. "/.local/bin/workmux"), bin_dir() .. "/workmux")
+end
+
+T["a checksum mismatch installs nothing"] = function()
+  local wrong = string.rep("0", 64)
+  write_lock(wrong)
+  local res = run_install()
+  H.neq(res.code, 0)
+  H.neq(res.stderr:find(("has sha256 %s, deps.lock says %s"):format(tarball_sha, wrong), 1, true), nil)
+  H.eq(vim.uv.fs_stat(bin_dir()), nil)
+  H.eq(vim.uv.fs_lstat(home .. "/.local/bin/workmux"), nil)
+end
 
 T["links nvim and tmux configs to this checkout"] = function()
   install()

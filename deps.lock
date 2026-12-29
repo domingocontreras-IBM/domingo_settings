@@ -1,12 +1,15 @@
 # Exact versions of everything nvim/lazy-lock.json and nvim/mason-lock.json don't
 # cover. Homebrew can't install an old version, so install.sh holds these with
-# `brew pin` and test_dependencies.lua fails if they change. To update one,
-# follow "Updating dependencies" in TESTING.md.
+# `brew pin` and test_dependencies.lua fails if they change. install.sh downloads
+# each `bin` line's release asset, checks its sha256, and installs it into a
+# versioned folder. To update one, follow "Updating dependencies" in TESTING.md.
 #
 #   brew <formula> <version>
+#   bin <name> <version> <release-asset-url> <sha256>
 brew fzf 0.74.5
 brew gh 2.101.0
 brew neovim 0.12.5_1
 brew node 26.8.2
 brew ripgrep 15.2.0
 brew tmux 3.7c
+bin workmux 0.1.290 https://github.com/raine/workmux/releases/download/v0.1.290/workmux-darwin-arm64.tar.gz 51da199388152a35702504832964775cd040e10a44d24008412e1a5eaf55c7d7
