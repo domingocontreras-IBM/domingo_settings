@@ -16,7 +16,7 @@ FILES := $(if $(FILE),$(FILE),$(wildcard $(TESTS)/test_*.lua))
 # macOS has no `timeout`; perl's alarm kills the run after FILE_TIMEOUT seconds
 RUN_WITH_TIMEOUT := perl -e 'alarm shift; exec @ARGV or die' $(FILE_TIMEOUT)
 
-.PHONY: test deps bootstrap lint check
+.PHONY: test deps bootstrap lint check lock
 
 ## Everything a PR must pass before merging: lint, then the full suite.
 check: lint test
@@ -51,10 +51,13 @@ $(DEPS)/mini.nvim:
 	@mkdir -p $(DEPS)
 	git -c advice.detachedHead=false clone -q --depth 1 --branch $(MINI_TAG) https://github.com/nvim-mini/mini.nvim $@
 
-## Install plugins at lockfile commits, Mason tools, treesitter parsers, and
-## codediff's diff library.
+## Install plugins, Mason tools, treesitter parsers, and codediff's diff library at their locked versions.
 bootstrap:
 	$(NVIM) --headless "+Lazy! restore" +qa
 	$(NVIM) --headless "+MasonToolsInstallSync" +qa
 	$(NVIM) --headless "+lua require('config.treesitter').install_sync()" +qa
 	$(NVIM) --headless "+CodeDiff install" "+sleep 20" +qa
+
+## Record the installed Homebrew versions in deps.lock, after upgrading one on purpose.
+lock:
+	$(NVIM) --headless --noplugin -u NONE -l $(TESTS)/update_lock.lua

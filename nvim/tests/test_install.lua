@@ -2,9 +2,42 @@
 local H = require("helpers")
 local T = MiniTest.new_set()
 
-local home
+local home, brew_dir
 
-local function install() return H.sh({ "bash", H.repo .. "/install.sh" }, { env = { HOME = home } }) end
+-- A fake `brew` that records calls: install.sh must never pin the real Homebrew.
+local fake_brew = [[#!/bin/bash
+dir="$(dirname "$0")"
+echo "$*" >>"$dir/calls"
+case "$1 $2" in
+  "list --pinned") cat "$dir/pinned" 2>/dev/null || true ;;
+  "list --versions") grep "^$3 " "$dir/installed" || exit 1 ;;
+  pin*) echo "$2" >>"$dir/pinned" ;;
+  *) exit 1 ;;
+esac
+]]
+
+local function install(env)
+  return H.sh({ "bash", H.repo .. "/install.sh" }, {
+    env = vim.tbl_extend(
+      "force",
+      { HOME = home, BREW = brew_dir .. "/brew", PATH = brew_dir .. ":/usr/bin:/bin" },
+      env or {}
+    ),
+  })
+end
+
+local function lock_brews()
+  local out = {}
+  for _, line in ipairs(vim.fn.readfile(H.repo .. "/deps.lock")) do
+    local name, version = line:match("^brew (%S+) (%S+)$")
+    if name then out[name] = version end
+  end
+  return out
+end
+
+local function brew_calls()
+  return vim.fn.filereadable(brew_dir .. "/calls") == 1 and vim.fn.readfile(brew_dir .. "/calls") or {}
+end
 
 local function count(lines, text)
   return #vim.tbl_filter(function(l) return l:find(text, 1, true) ~= nil end, lines)
@@ -18,6 +51,15 @@ T = MiniTest.new_set({
       home = string.format("%s/home-%d", H.tmp, vim.uv.hrtime())
       vim.fn.mkdir(home, "p")
       vim.fn.writefile({ "export EDITOR=vi" }, home .. "/.zshrc")
+      brew_dir = home .. "-brew"
+      vim.fn.mkdir(brew_dir, "p")
+      vim.fn.writefile(vim.split(fake_brew, "\n"), brew_dir .. "/brew")
+      vim.uv.fs_chmod(brew_dir .. "/brew", tonumber("755", 8))
+      local installed = {}
+      for name, version in pairs(lock_brews()) do
+        table.insert(installed, name .. " " .. version)
+      end
+      vim.fn.writefile(installed, brew_dir .. "/installed")
     end,
   },
 })
@@ -64,6 +106,33 @@ T["running it again changes nothing"] = function()
   install()
   H.eq(vim.fn.readfile(home .. "/.zshrc"), zshrc)
   H.eq(backups(), {})
+end
+
+T["pins every Homebrew package in deps.lock, once"] = function()
+  install()
+  install()
+  local pins = vim.tbl_filter(function(c) return c:match("^pin ") end, brew_calls())
+  table.sort(pins)
+  local want = vim.tbl_map(function(name) return "pin " .. name end, vim.tbl_keys(lock_brews()))
+  table.sort(want)
+  H.eq(pins, want)
+  for _, call in ipairs(brew_calls()) do
+    H.eq({ call, call:match("^list %-%-") ~= nil or call:match("^pin ") ~= nil }, { call, true })
+  end
+end
+
+T["warns about a version that differs from deps.lock and skips a missing package"] = function()
+  local lock = lock_brews()
+  vim.fn.writefile({ "tmux 9.9" }, brew_dir .. "/installed")
+  local out = install()
+  H.expect.no_equality(out:find("warn tmux is 9.9, deps.lock says " .. lock.tmux, 1, true), nil)
+  H.expect.no_equality(out:find("skip fzf (not installed: brew install fzf)", 1, true), nil)
+end
+
+T["skips the Homebrew pins when brew isn't on PATH"] = function()
+  local out = install({ BREW = "brew", PATH = "/usr/bin:/bin" })
+  H.expect.no_equality(out:find("skip Homebrew pins (no brew on PATH)", 1, true), nil)
+  H.eq(brew_calls(), {})
 end
 
 T["backs up a file it replaces and writes a working restore.sh"] = function()

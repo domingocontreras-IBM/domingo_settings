@@ -13,10 +13,11 @@ AGENTS.md            this file
 WORKFLOW.md          how agent-run changes go from plan to merged PR
 README.md            short intro and setup steps
 KEYMAPS.md           every key; nvim/tests/test_keymaps.lua checks it against the real mappings
-DEPENDENCIES.md      Homebrew packages; nvim/tests/test_dependencies.lua checks they're installed
+DEPENDENCIES.md      Homebrew packages and how every version is pinned; nvim/tests/test_dependencies.lua checks them
+deps.lock            exact Homebrew versions; install.sh brew-pins them
 TESTING.md           how the suite works, what each test file covers, the manual checklist
 IDEAS.md             possible future work, with a short pitch for each
-Makefile             make lint / make test / make check / make bootstrap
+Makefile             make lint / make test / make check / make bootstrap / make lock
 install.sh           links configs into $HOME, idempotent, backs up what it replaces
 bin/nv.zsh           nv: one nvim per tmux session (sourced from ~/.zshrc)
 bin/dev-tmux         dev-tmux: Kiro / nv / shell layout for a repo (linked into ~/.local/bin)
@@ -34,7 +35,8 @@ nvim/
   after/ftplugin/    per-filetype indent (2-space types)
   colors/            colorscheme entry point
   lazy-lock.json     exact plugin commits
-  tests/             mini.test suite (helpers, one test_*.lua per area, fixtures/)
+  mason-lock.json    exact Mason tool versions and the Mason registry release
+  tests/             mini.test suite (helpers, lock readers, one test_*.lua per area, fixtures/)
 ```
 
 ## When you change something
@@ -45,12 +47,13 @@ nvim/
 | A keymap (nvim or tmux) | `KEYMAPS.md`, in the matching section. `test_keymaps.lua` and `test_tmux.lua` fail if a mapping and the doc disagree. Every leader mapping needs a `desc`. |
 | A test file or what it covers | The coverage table in `TESTING.md`. Add a manual check there if something can only be verified by eye or with real accounts. |
 | A plugin | Pin it with `version = "^<major>"` when it has release tags, update `nvim/lazy-lock.json`, and keep `test_plugins.lua` passing. Prefer actively maintained plugins. |
-| A language server, linter, or formatter | `nvim/lua/config/tools.lua` (installed by Mason, not Homebrew). |
-| A Homebrew dependency | `DEPENDENCIES.md`, the `brew install` line in `README.md`, and the explanation list. |
+| A language server, linter, or formatter | `nvim/lua/config/tools.lua` (installed by Mason, not Homebrew), and its exact version in `nvim/mason-lock.json`. |
+| A Homebrew dependency | `deps.lock`, `DEPENDENCIES.md`, the `brew install` line in `README.md`, and the explanation list (`test_dependencies.lua` checks they agree). |
+| A dependency's version (adding one, updating one, or finding one that floats) | Record the exact version in its lock (`deps.lock`, `nvim/mason-lock.json`, `nvim/lazy-lock.json`, or a commit SHA in `.github/workflows/`), follow "Updating dependencies" in `TESTING.md`, and add a drift test if nothing checks it yet. |
 | `bin/nv.zsh` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
 | `bin/dev-tmux` | `test_dev_tmux.lua`, and the `dev-tmux` sections in `README.md` and `KEYMAPS.md`. |
 | `tmux/.tmux.conf` | `test_tmux.lua` and the tmux section of `KEYMAPS.md`. |
-| `install.sh` | Keep it safe to re-run: check before appending, back up before replacing. |
+| `install.sh` | Keep it safe to re-run: check before appending, back up before replacing. Tests run it with a fake `brew`. |
 | A file or folder in the layout above | This file. |
 
 ## Checks
@@ -59,6 +62,7 @@ nvim/
 - `make test`: the full suite, about two minutes. It needs the local plugins and Mason tools (`make bootstrap`), so CI can't run it.
 - `make check`: both. Run it before opening a PR, and again on the PR's final commit before merging. This is the merge gate for the full suite. There is no git hook on purpose: a two-minute hook on every commit or push gets in the way more than it helps.
 - `make test FILE=nvim/tests/test_git.lua`: one file, while you work.
+- `make lock`: records the installed Homebrew versions in `deps.lock`, after a deliberate `brew upgrade` (see "Updating dependencies" in `TESTING.md`).
 
 Tests should never touch the owner's real state. Use `H.tmp` for files, `H.git_repo()` for repos, private tmux servers (`tmux -L`), and `H.dictionary()` for spelling. Tests should not need the network. `TESTING.md` explains how to write tests that don't hang.
 
@@ -71,6 +75,8 @@ Changes run by agents (plan, implement, review, merge) follow [WORKFLOW.md](WORK
 - Start fake programs by absolute path. A bare `kiro-cli` runs the real Kiro.
 - Never press Enter in tmux copy mode without a selection: it empties the clipboard. Tests use a fake `pbcopy`.
 - Only the main session merges. Agents never force-push or run `install.sh` against the real `$HOME`.
+- Never run a Homebrew command that changes state on the owner's machine (`install`, `upgrade`, `pin`, `unpin`, `cleanup`, `uninstall`, `update`), even when a test message suggests one. Read-only `brew list` and `brew info` are fine. Tests run install.sh with a fake `brew` (`BREW=`), as in test_install.lua.
+- Agents don't run `make bootstrap`: it installs into the owner's real `~/.local/share/nvim`.
 
 ## Git and GitHub
 

@@ -7,6 +7,7 @@ make lint                                   # stylua, Lua syntax, shell syntax (
 make test                                   # full suite (about two minutes)
 make test FILE=nvim/tests/test_options.lua  # one file
 make check                                  # lint, then the full suite: run before opening and before merging a PR
+make lock                                   # record installed Homebrew versions in deps.lock after a deliberate upgrade
 ```
 
 - The test runner clones mini.nvim (pinned tag) into `nvim/tests/.deps/` on first run.
@@ -42,6 +43,8 @@ A stuck test fails instead of hanging the run:
 - `nvim/tests/helpers.lua`: child setup, waiting, fixtures, temp git repos, throwaway dictionaries, picker driving
 - `nvim/tests/lsp_helpers.lua`: waiting for language servers and diagnostics, Python project fixtures
 - `nvim/tests/syntax_check.lua`: the Lua syntax check behind `make lint`
+- `nvim/tests/locks.lua`: reads `deps.lock` and Homebrew's state; used by `test_dependencies.lua` and `make lock`
+- `nvim/tests/update_lock.lua`: `make lock`
 - `nvim/tests/test_*.lua`: one file per area
 - `nvim/tests/fixtures/`: sample projects; `nvim/tests/fixtures/expected/` holds the exact output `<leader>cf` must produce
 
@@ -63,19 +66,25 @@ A stuck test fails instead of hanging the run:
 | `test_nv.lua` | `nv` in a private tmux server: one nvim per session, opens files in it and focuses its pane, stale sockets, socket path length, plain nvim outside tmux |
 | `test_kiro.lua` | `<leader>ks`/`<leader>kp` with a fake `kiro-cli` in a private tmux server: the runner has no `TMUX`, the buffer or selection (line, character, block, block to line ends with `$`) arrives as one bracketed paste with no Enter, control characters can't end the paste, focus moves to Kiro, Kiro in nvim's window wins, other windows, picker and cancel, copy mode, bracketed paste off, no Kiro pane, never nvim's own pane, outside tmux, empty buffer, the scratch prompt (not autosaved, emptied after sending, `u` restores, reused, kept when nothing was sent or only a selection) |
 | `test_dev_tmux.lua` | `dev-tmux` in a private tmux setup with a fake `kiro-cli`: Kiro left half, nv top right, shell bottom right, focus on Kiro, sized for the terminal when run from a small pane, panes start in the repo root, a `#` in the path, switches the client inside tmux and attaches outside, a second run reuses the session, exact session names, folder names outside git, a folder argument, quitting Kiro or nvim leaves a shell, `nv` from the bottom pane, bad arguments |
-| `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, `Ctrl-s u` and copy-mode scrolling and `?` search (pressed through a control-mode client), mouse bindings unchanged, colors, Ctrl-h/j/k/l both directions, every tmux key in `KEYMAPS.md` |
-| `test_install.lua` | `install.sh` against a throwaway `$HOME`: config links, the `dev-tmux` link and PATH line, `.zshrc` lines added once, fonts, re-running changes nothing, backups and `restore.sh` |
-| `test_plugins.lua` | Installed commits match `lazy-lock.json`, tagged plugins sit on a release tag, removed old plugins stay gone |
-| `test_dependencies.lua` | Every Homebrew package in `DEPENDENCIES.md` is installed |
+| `test_tmux.lua` | tmux config in a private server: options, numbering from 1, splits in the current folder, copy to clipboard with `v`/`y`, `Ctrl-s u` and copy-mode scrolling and `?` search (pressed through a control-mode client), mouse bindings unchanged, colors, Ctrl-h/j/k/l both directions, vim-tmux-navigator's tmux half loads from nvim's copy, no TPM, every tmux key in `KEYMAPS.md` |
+| `test_install.lua` | `install.sh` against a throwaway `$HOME`: config links, the `dev-tmux` link and PATH line, `.zshrc` lines added once, fonts, re-running changes nothing, backups and `restore.sh`, `brew pin` for each deps.lock package, once, a warning when a version differs, and no pins when brew isn't on PATH (fake `brew`) |
+| `test_plugins.lua` | Installed commits match `lazy-lock.json`, tagged plugins sit on a release tag, removed old plugins stay gone, Mason tools and the Mason registry match `nvim/mason-lock.json`, treesitter parsers sit at the revisions nvim-treesitter pins, codediff's library matches its version, `make bootstrap` updates parsers at an old revision |
+| `test_dependencies.lua` | Every Homebrew package is at its `deps.lock` version and pinned; deps.lock, DEPENDENCIES.md and README list the same packages; drift messages; git on PATH; CI actions pinned to commits, no `-latest` runner, CI nvim and stylua match the locks |
 
 Tests that touch the outside world clean up after themselves: tmux tests use private servers (`tmux -L`, and `TMUX_TMPDIR` for `dev-tmux`), and the clipboard test restores your clipboard.
 
-## Updating plugins
+## Updating dependencies
 
-1. `:Lazy update` inside nvim (moves tagged plugins to the newest release within their major version).
-2. `make check`.
+Every version is pinned (see "Pinned versions" in [DEPENDENCIES.md](DEPENDENCIES.md#pinned-versions)), so nothing changes until you do this:
+
+1. Change only what you mean to:
+   - Plugins: `:Lazy update` inside nvim (moves tagged plugins to the newest release within their major version) rewrites `nvim/lazy-lock.json`. Treesitter parsers and codediff's library follow the plugin versions.
+   - Mason tools: in `nvim/mason-lock.json`, set the versions you want. For versions newer than the pinned registry, first set `registry` to the output of `gh release view -R mason-org/mason-registry --json tagName -q .tagName` and run `make bootstrap`; then `:Mason` shows the newer versions. Don't update in `:Mason`: nvim puts the locked version back at its next start.
+   - Homebrew: `brew unpin tmux && brew upgrade tmux && brew pin tmux`, then `make lock`. There's no going back afterwards.
+   - CI: if neovim or stylua changed, set `NVIM_VERSION` or `STYLUA_VERSION` in `.github/workflows/lint.yml` to match. For a new actions/checkout, `git ls-remote https://github.com/actions/checkout refs/tags/<tag>`, and keep the tag in the comment after the SHA.
+2. `make bootstrap`, then `make check`.
 3. If a formatter's output changed on purpose (e.g. a new ruff version), regenerate the files in `nvim/tests/fixtures/expected/` and review the diff before committing.
-4. Commit `nvim/lazy-lock.json`.
+4. Commit the lock files.
 
 ## Manual checks
 
@@ -97,3 +106,4 @@ These need a real terminal, your accounts, or your eyes. Run through them once a
 - [ ] Kiro edits a file that's open in nvim: the change shows up within about a second, and `<leader>hd` shows it in the diff view.
 - [ ] `dev-tmux` in a real repo from an iTerm tab outside tmux: Kiro CLI starts on the left (answer its "Trust this workspace?" prompt if it asks), nv top right, a shell bottom right, and the splits fit the window. `Ctrl-s d`, then `dev-tmux` again, returns to the same session.
 - [ ] From inside another tmux session, `dev-tmux ~/Github/<repo>` switches to that repo's session, and `tmux ls` shows no duplicate.
+- [ ] `brew outdated` shows the deps.lock packages as `[pinned at …]`, and `brew upgrade` skips them.

@@ -19,6 +19,13 @@ for _, group in pairs(M.by_use) do
 end
 table.sort(M.mason)
 
+M.lock = vim.json.decode(table.concat(vim.fn.readfile(vim.g.config_root .. "/mason-lock.json"), "\n"))
+
+--- mason-tool-installer entries: every tool at its mason-lock.json version.
+function M.ensure_installed()
+  return vim.tbl_map(function(name) return { name, version = M.lock.tools[name] } end, M.mason)
+end
+
 -- Language servers enabled with vim.lsp.enable (nvim-lspconfig names)
 M.servers = {
   "basedpyright",
