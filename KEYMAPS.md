@@ -192,11 +192,12 @@ Write a prompt in nvim and paste it into Kiro CLI, with Kiro's chat still visibl
 
 ## Opening files: `nv`
 
-`nv` works like `nvim`, but keeps one nvim per tmux session. `nvim` is an alias for `nv`, so `nvim .` behaves the same way:
+`nv` works like `nvim`, but keeps one nvim per git checkout. `nvim` is an alias for `nv`, so `nvim .` behaves the same way:
 
-- `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running.
-- `nv path/to/file` opens the file in that nvim and jumps to its pane, from any pane or window in the session.
-- Outside tmux, `nv` is plain `nvim`.
+- `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running, even in another tmux session (the terminal switches there).
+- `nv path/to/file` opens the file in that nvim and jumps to its pane. The checkout is the folder you run `nv` in, not the file's.
+- Each git worktree is its own checkout, so it gets its own nvim.
+- Outside a git repo, there's one nvim per tmux session. Outside tmux, `nv` is plain `nvim`.
 - For a separate, independent nvim, run `command nvim`.
 
 ## Opening a repo: `dev-tmux`

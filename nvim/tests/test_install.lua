@@ -70,27 +70,44 @@ T["links nvim and tmux configs to this checkout"] = function()
   H.eq(vim.uv.fs_readlink(home .. "/.tmux.conf"), H.repo .. "/tmux/.tmux.conf")
 end
 
-T["adds the nv source line and alias to .zshrc, keeping what was there"] = function()
+T["adds alias nvim=nv once and no nv.zsh source line, keeping what was there"] = function()
+  install()
   install()
   local zshrc = vim.fn.readfile(home .. "/.zshrc")
   H.eq(zshrc[1], "export EDITOR=vi")
-  H.eq(count(zshrc, 'source "' .. H.repo .. '/bin/nv.zsh"'), 1)
+  H.eq(count(zshrc, "nv.zsh"), 0)
   H.eq(count(zshrc, "alias nvim=nv"), 1)
 end
 
-T["links dev-tmux into ~/.local/bin"] = function()
+T["a .zshrc from an older install gets no second alias or PATH line"] = function()
+  local old = {
+    "export EDITOR=vi",
+    "# domingo_settings: nv helper (open files in this tmux session's nvim)",
+    '[[ -f "' .. H.repo .. '/bin/nv.zsh" ]] && source "' .. H.repo .. '/bin/nv.zsh"',
+    "# domingo_settings: `nvim` reuses this tmux session's nvim (see nv above; plain nvim: `command nvim`)",
+    "alias nvim=nv",
+    "# domingo_settings: commands in ~/.local/bin (dev-tmux)",
+    '[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"',
+  }
+  vim.fn.writefile(old, home .. "/.zshrc")
   install()
-  H.eq(vim.uv.fs_readlink(home .. "/.local/bin/dev-tmux"), H.repo .. "/bin/dev-tmux")
+  H.eq(vim.fn.readfile(home .. "/.zshrc"), old)
 end
 
-T["a new shell finds dev-tmux on PATH"] = function()
+T["links dev-tmux and nv into ~/.local/bin"] = function()
+  install()
+  H.eq(vim.uv.fs_readlink(home .. "/.local/bin/dev-tmux"), H.repo .. "/bin/dev-tmux")
+  H.eq(vim.uv.fs_readlink(home .. "/.local/bin/nv"), H.repo .. "/bin/nv")
+end
+
+T["a new shell finds dev-tmux and nv on PATH"] = function()
   install()
   H.eq(count(vim.fn.readfile(home .. "/.zshrc"), "# domingo_settings: commands in ~/.local/bin"), 1)
   local found = H.sh(
-    { "zsh", "-fc", "source ~/.zshrc; whence -p dev-tmux" },
+    { "zsh", "-fc", "source ~/.zshrc; whence -p dev-tmux nv" },
     { env = { HOME = home, PATH = "/usr/bin:/bin" } }
   )
-  H.eq(vim.trim(found), home .. "/.local/bin/dev-tmux")
+  H.eq(vim.split(vim.trim(found), "\n"), { home .. "/.local/bin/dev-tmux", home .. "/.local/bin/nv" })
 end
 
 T["installs the fonts"] = function()

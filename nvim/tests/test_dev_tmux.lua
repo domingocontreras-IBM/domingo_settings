@@ -63,7 +63,7 @@ end
 
 local function screen(pane) return tmux("capture-pane", "-p", "-J", "-t", pane) end
 
-local function socket(name) return sockdir .. "/nvim-v2-" .. name .. ".sock" end
+local function socket(name) return vim.fn.glob(sockdir .. "/nvim-v2-" .. name .. "-*.sock", true, true)[1] or "" end
 
 local function remote_expr(name, expr)
   local res = vim.system({ "nvim", "--server", socket(name), "--remote-expr", expr }, { text = true }):wait()
@@ -158,10 +158,9 @@ local T = MiniTest.new_set({
         "read -r _",
       }, fakebin .. "/kiro-cli")
       vim.uv.fs_chmod(fakebin .. "/kiro-cli", tonumber("755", 8))
-      -- the shell a user would have: nv sourced, dev-tmux and kiro-cli on PATH
+      -- the shell a user would have: nv, dev-tmux and kiro-cli on PATH
       vim.fn.writefile({
         "path=(" .. fakebin .. " " .. bin .. " $path)",
-        "source " .. H.repo .. "/bin/nv.zsh",
         "PROMPT='%# '",
       }, zdot .. "/.zshrc")
       tmux("-f", H.repo .. "/tmux/.tmux.conf", "new-session", "-d", "-s", "home", "-x", "200", "-y", "50")

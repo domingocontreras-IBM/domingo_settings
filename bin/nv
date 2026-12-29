@@ -1,0 +1,52 @@
+#!/bin/zsh -f
+# nv: one nvim per git checkout.
+#
+#   nv              open nvim (or jump to the one already running for this checkout)
+#   nv file ...     open the files in this checkout's nvim and jump to its pane
+#   nv .            same, with the file explorer
+#
+# Outside a git repo, one nvim per tmux session. Outside tmux, nv is plain nvim.
+setopt no_unset pipe_fail
+
+if [[ -z ${TMUX-} ]]; then
+  exec nvim "$@"
+fi
+
+nv_socket() {
+  local key label dir crc sock
+  if key=$(git rev-parse --show-toplevel 2>/dev/null); then
+    label=${key:t}
+  else
+    key=$(tmux display-message -p '#S' 2>/dev/null) || return 1
+    label=$key
+    key="session:$key"
+  fi
+  label=${${label//[^A-Za-z0-9_-]/_}[1,24]}
+  crc=$(print -rn -- "$key" | cksum)
+  crc=$(printf '%08x' ${crc%% *})
+  dir=${NV_SOCKET_DIR:-${TMPDIR:-/tmp}}
+  sock="${dir%/}/nvim-v2-$label-$crc.sock"
+  # macOS limits socket paths to 104 characters
+  (( ${#sock} > 100 )) && sock="/tmp/nvim-v2-${USER-}-$label-$crc.sock"
+  print -r -- "$sock"
+}
+
+sock=$(nv_socket) || exec nvim "$@"
+
+if [[ -S $sock ]] && nvim --headless --server "$sock" --remote-expr 1 >/dev/null 2>&1; then
+  if (( $# > 0 )); then
+    files=()
+    for f in "$@"; do files+=("${f:a}"); done
+    nvim --headless --server "$sock" --remote "${files[@]}"
+  fi
+  pane=$(nvim --headless --server "$sock" --remote-expr 'get(g:, "nv_tmux_pane", "")' 2>/dev/null)
+  if [[ -n $pane ]]; then
+    tmux switch-client -t "$pane" 2>/dev/null
+    tmux select-window -t "$pane" 2>/dev/null
+    tmux select-pane -t "$pane" 2>/dev/null
+  fi
+  exit 0
+fi
+
+[[ -e $sock ]] && rm -f "$sock"
+exec nvim --listen "$sock" "$@"

@@ -2,8 +2,8 @@
 # Links this repo's configs into $HOME. Safe to re-run.
 #   ~/.config/nvim  -> nvim/
 #   ~/.tmux.conf    -> tmux/.tmux.conf
-#   ~/.zshrc        gets a `source` line for bin/nv.zsh and `alias nvim=nv` (appended once)
-#   ~/.local/bin/dev-tmux -> bin/dev-tmux, and ~/.zshrc puts ~/.local/bin on PATH (appended once)
+#   ~/.zshrc        gets alias nvim=nv (appended once)
+#   ~/.local/bin/dev-tmux -> bin/dev-tmux, ~/.local/bin/nv -> bin/nv, and ~/.zshrc puts ~/.local/bin on PATH (appended once)
 #   ~/Library/Fonts gets JetBrainsMono Nerd Font Mono if missing
 #   Homebrew packages in deps.lock get `brew pin` (BREW=<path> replaces brew; tests use a fake)
 #
@@ -53,33 +53,23 @@ echo "Linking configs"
 link "$REPO/nvim" "$HOME/.config/nvim"
 link "$REPO/tmux/.tmux.conf" "$HOME/.tmux.conf"
 
-echo "Shell helper"
-MARKER="# domingo_settings: nv helper (open files in this tmux session's nvim)"
-if [ -f "$REPO/bin/nv.zsh" ]; then
-  if grep -qF "$MARKER" "$HOME/.zshrc" 2>/dev/null; then
-    echo "ok   ~/.zshrc already sources bin/nv.zsh"
-  else
-    printf '\n%s\n[[ -f "%s/bin/nv.zsh" ]] && source "%s/bin/nv.zsh"\n' "$MARKER" "$REPO" "$REPO" >>"$HOME/.zshrc"
-    echo "add  source line to ~/.zshrc"
-  fi
-  ALIAS_MARKER="# domingo_settings: \`nvim\` reuses this tmux session's nvim"
-  if grep -qF "$ALIAS_MARKER" "$HOME/.zshrc" 2>/dev/null; then
-    echo "ok   ~/.zshrc already has alias nvim=nv"
-  else
-    printf '%s (see nv above; plain nvim: `command nvim`)\nalias nvim=nv\n' "$ALIAS_MARKER" >>"$HOME/.zshrc"
-    echo "add  alias nvim=nv to ~/.zshrc"
-  fi
+echo "Shell alias"
+ALIAS_MARKER="# domingo_settings: \`nvim\` reuses this tmux session's nvim"
+if grep -qF "$ALIAS_MARKER" "$HOME/.zshrc" 2>/dev/null; then
+  echo "ok   ~/.zshrc already has alias nvim=nv"
 else
-  echo "skip ~/.zshrc (no bin/nv.zsh yet)"
+  printf '\n%s (nv is ~/.local/bin/nv; plain nvim: `command nvim`)\nalias nvim=nv\n' "$ALIAS_MARKER" >>"$HOME/.zshrc"
+  echo "add  alias nvim=nv to ~/.zshrc"
 fi
 
 echo "Commands"
 link "$REPO/bin/dev-tmux" "$HOME/.local/bin/dev-tmux"
-PATH_MARKER="# domingo_settings: commands in ~/.local/bin (dev-tmux)"
+link "$REPO/bin/nv" "$HOME/.local/bin/nv"
+PATH_MARKER="# domingo_settings: commands in ~/.local/bin"
 if grep -qF "$PATH_MARKER" "$HOME/.zshrc" 2>/dev/null; then
   echo "ok   ~/.zshrc already puts ~/.local/bin on PATH"
 else
-  printf '\n%s\n[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"\n' "$PATH_MARKER" >>"$HOME/.zshrc"
+  printf '\n%s (dev-tmux, nv)\n[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"\n' "$PATH_MARKER" >>"$HOME/.zshrc"
   echo "add  ~/.local/bin to PATH in ~/.zshrc"
 fi
 

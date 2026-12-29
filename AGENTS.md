@@ -19,7 +19,7 @@ TESTING.md           how the suite works, what each test file covers, the manual
 IDEAS.md             possible future work, with a short pitch for each
 Makefile             make lint / make test / make check / make bootstrap / make lock
 install.sh           links configs into $HOME, idempotent, backs up what it replaces
-bin/nv.zsh           nv: one nvim per tmux session (sourced from ~/.zshrc)
+bin/nv               nv: one nvim per git checkout (linked into ~/.local/bin)
 bin/dev-tmux         dev-tmux: Kiro / nv / shell layout for a repo (linked into ~/.local/bin)
 codebook/            codebook.example.toml is committed; codebook.toml is the personal, gitignored word list
 fonts/               JetBrainsMono Nerd Font Mono and its license (OFL.txt)
@@ -50,7 +50,7 @@ nvim/
 | A language server, linter, or formatter | `nvim/lua/config/tools.lua` (installed by Mason, not Homebrew), and its exact version in `nvim/mason-lock.json`. |
 | A Homebrew dependency | `deps.lock`, `DEPENDENCIES.md`, the `brew install` line in `README.md`, and the explanation list (`test_dependencies.lua` checks they agree). |
 | A dependency's version (adding one, updating one, or finding one that floats) | Record the exact version in its lock (`deps.lock`, `nvim/mason-lock.json`, `nvim/lazy-lock.json`, or a commit SHA in `.github/workflows/`), follow "Updating dependencies" in `TESTING.md`, and add a drift test if nothing checks it yet. |
-| `bin/nv.zsh` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
+| `bin/nv` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
 | `bin/dev-tmux` | `test_dev_tmux.lua`, and the `dev-tmux` sections in `README.md` and `KEYMAPS.md`. |
 | `tmux/.tmux.conf` | `test_tmux.lua` and the tmux section of `KEYMAPS.md`. |
 | `install.sh` | Keep it safe to re-run: check before appending, back up before replacing. Tests run it with a fake `brew`. |
