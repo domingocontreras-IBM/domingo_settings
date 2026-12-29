@@ -16,11 +16,14 @@ case "$1 $2" in
 esac
 ]]
 
-local function install()
-  return H.sh(
-    { "bash", H.repo .. "/install.sh" },
-    { env = { HOME = home, BREW = brew_dir .. "/brew", PATH = brew_dir .. ":/usr/bin:/bin" } }
-  )
+local function install(env)
+  return H.sh({ "bash", H.repo .. "/install.sh" }, {
+    env = vim.tbl_extend(
+      "force",
+      { HOME = home, BREW = brew_dir .. "/brew", PATH = brew_dir .. ":/usr/bin:/bin" },
+      env or {}
+    ),
+  })
 end
 
 local function lock_brews()
@@ -124,6 +127,12 @@ T["warns about a version that differs from deps.lock and skips a missing package
   local out = install()
   H.expect.no_equality(out:find("warn tmux is 9.9, deps.lock says " .. lock.tmux, 1, true), nil)
   H.expect.no_equality(out:find("skip fzf (not installed: brew install fzf)", 1, true), nil)
+end
+
+T["skips the Homebrew pins when brew isn't on PATH"] = function()
+  local out = install({ BREW = "brew", PATH = "/usr/bin:/bin" })
+  H.expect.no_equality(out:find("skip Homebrew pins (no brew on PATH)", 1, true), nil)
+  H.eq(brew_calls(), {})
 end
 
 T["backs up a file it replaces and writes a working restore.sh"] = function()

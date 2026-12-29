@@ -75,7 +75,7 @@ Changes run by agents (plan, implement, review, merge) follow [WORKFLOW.md](WORK
 - Start fake programs by absolute path. A bare `kiro-cli` runs the real Kiro.
 - Never press Enter in tmux copy mode without a selection: it empties the clipboard. Tests use a fake `pbcopy`.
 - Only the main session merges. Agents never force-push or run `install.sh` against the real `$HOME`.
-- Never run `brew pin`, `unpin`, `upgrade`, or `install` on the owner's machine; read-only `brew list`/`brew info` are fine. Tests run install.sh with a fake `brew` (`BREW=`), as in test_install.lua.
+- Never run a Homebrew command that changes state on the owner's machine (`install`, `upgrade`, `pin`, `unpin`, `cleanup`, `uninstall`, `update`), even when a test message suggests one. Read-only `brew list` and `brew info` are fine. Tests run install.sh with a fake `brew` (`BREW=`), as in test_install.lua.
 - Agents don't run `make bootstrap`: it installs into the owner's real `~/.local/share/nvim`.
 
 ## Git and GitHub
