@@ -2,6 +2,8 @@
 # Links this repo's configs into $HOME. Safe to re-run.
 #   ~/.config/nvim  -> nvim/
 #   ~/.tmux.conf    -> tmux/.tmux.conf
+#   ~/.config/workmux/config.yaml -> workmux/config.yaml
+#   ~/.kiro/agents/workmux.json   -> kiro/agents/workmux.json (a new agent; the default agent is untouched)
 #   ~/.zshrc        gets alias nvim=nv (appended once)
 #   ~/.local/bin/dev-tmux -> bin/dev-tmux, ~/.local/bin/nv -> bin/nv, and ~/.zshrc puts ~/.local/bin on PATH (appended once)
 #   ~/Library/Fonts gets JetBrainsMono Nerd Font Mono if missing
@@ -56,6 +58,8 @@ link() {
 echo "Linking configs"
 link "$REPO/nvim" "$HOME/.config/nvim"
 link "$REPO/tmux/.tmux.conf" "$HOME/.tmux.conf"
+link "$REPO/workmux/config.yaml" "$HOME/.config/workmux/config.yaml"
+link "$REPO/kiro/agents/workmux.json" "$HOME/.kiro/agents/workmux.json"
 
 echo "Shell alias"
 ALIAS_MARKER="# domingo_settings: \`nvim\` reuses this tmux session's nvim"

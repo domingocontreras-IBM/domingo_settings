@@ -1,0 +1,17 @@
+mode: session
+worktree_dir: ~/worktrees/{project}
+window_prefix: wm-
+nerdfont: true
+auto_update_check: false
+files:
+  copy:
+    - .env*
+post_create:
+  - '[ ! -f pyproject.toml ] || uv sync || echo "uv sync failed: run it again in the shell pane" >&2'
+panes:
+  - command: kiro-cli chat --agent workmux
+    focus: true
+  - command: nv
+    split: horizontal
+  - split: vertical
+    percentage: 40

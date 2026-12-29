@@ -323,6 +323,16 @@ T["Ctrl-l / Ctrl-h move between nvim and a tmux pane"] = function()
   wait_for(function() return active() == "1" end, 5000, "move back to nvim")
 end
 
+T["Ctrl-s a opens the workmux dashboard in a popup"] = function()
+  local line = vim.tbl_filter(
+    function(l) return l:match("^bind%-key%s+%-T prefix%s+a%s") end,
+    vim.split(tmux("list-keys", "-T", "prefix"), "\n")
+  )[1]
+  H.neq(line, nil)
+  H.neq(line:find("display-popup", 1, true), nil)
+  H.neq(line:find("workmux dashboard", 1, true), nil)
+end
+
 T["every tmux key in KEYMAPS.md is bound"] = function()
   local tables = { prefix = tmux("list-keys", "-T", "prefix"), copy = tmux("list-keys", "-T", "copy-mode-vi") }
   local checked = 0

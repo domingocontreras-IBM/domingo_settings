@@ -124,6 +124,12 @@ T["links nvim and tmux configs to this checkout"] = function()
   H.eq(vim.uv.fs_readlink(home .. "/.tmux.conf"), H.repo .. "/tmux/.tmux.conf")
 end
 
+T["links the workmux config and the Kiro agent"] = function()
+  install()
+  H.eq(vim.uv.fs_readlink(home .. "/.config/workmux/config.yaml"), H.repo .. "/workmux/config.yaml")
+  H.eq(vim.uv.fs_readlink(home .. "/.kiro/agents/workmux.json"), H.repo .. "/kiro/agents/workmux.json")
+end
+
 T["adds alias nvim=nv once and no nv.zsh source line, keeping what was there"] = function()
   install()
   install()
