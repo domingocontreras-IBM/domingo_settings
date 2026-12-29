@@ -3,7 +3,7 @@
 Neovim, tmux, and iTerm setup for working next to Kiro CLI on macOS. Python first, with Terraform, YAML, JSON, TOML, Markdown, CSV, Dockerfile, and bash support.
 
 - [KEYMAPS.md](KEYMAPS.md): every key (`Space ?` opens it inside nvim)
-- [DEPENDENCIES.md](DEPENDENCIES.md): the Homebrew packages needed (everything else comes from Mason)
+- [DEPENDENCIES.md](DEPENDENCIES.md): the Homebrew packages needed and how every version is pinned
 - [TESTING.md](TESTING.md): the test suite and the manual checklist
 - [AGENTS.md](AGENTS.md): repo layout and the rules for changing it
 - [IDEAS.md](IDEAS.md): things that might come later
@@ -13,10 +13,9 @@ Neovim, tmux, and iTerm setup for working next to Kiro CLI on macOS. Python firs
 ```sh
 git clone https://github.com/domingocontreras-IBM/domingo_settings ~/Github/domingo_settings
 cd ~/Github/domingo_settings
-brew install neovim tmux fzf ripgrep gh node git
-git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-./install.sh        # links ~/.config/nvim, ~/.tmux.conf and ~/.local/bin/dev-tmux, adds nv to ~/.zshrc, installs fonts
-make bootstrap      # plugins at lockfile versions, Mason tools, treesitter parsers, diff library
+brew install neovim tmux fzf ripgrep gh node
+./install.sh        # links ~/.config/nvim, ~/.tmux.conf and ~/.local/bin/dev-tmux, adds nv to ~/.zshrc, installs fonts, pins the Homebrew packages
+make bootstrap      # plugins, Mason tools, treesitter parsers, and diff library at their locked versions
 make test
 ```
 
@@ -24,7 +23,6 @@ Then:
 
 - In iTerm, go to Settings → Profiles → Colors → Color Presets, import `iterm/Breadog.itermcolors`, and select it.
 - Set the iTerm font to JetBrainsMono Nerd Font Mono.
-- In tmux, press `Ctrl-s I` once to install the tmux plugins.
 
 `install.sh` moves anything it replaces to `~/.domingo_settings-backup-<timestamp>/` and writes a `restore.sh` there that puts it back.
 

@@ -1,0 +1,12 @@
+# Exact versions of everything nvim/lazy-lock.json and nvim/mason-lock.json don't
+# cover. Homebrew can't install an old version, so install.sh holds these with
+# `brew pin` and test_dependencies.lua fails if they change. To update one,
+# follow "Updating dependencies" in TESTING.md.
+#
+#   brew <formula> <version>
+brew fzf 0.74.5
+brew gh 2.101.0
+brew neovim 0.12.5_1
+brew node 26.8.2
+brew ripgrep 15.2.0
+brew tmux 3.7c

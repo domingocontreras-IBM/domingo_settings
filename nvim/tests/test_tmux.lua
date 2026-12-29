@@ -25,11 +25,11 @@ local T = MiniTest.new_set({
       -- `zsh -f`: a plain shell that starts instantly (your .zshrc isn't needed here)
       H.sh({ "tmux", "-L", server, "-f", conf, "new-session", "-d", "-s", "t", "-x", "160", "-y", "40", "zsh -f" })
       tmux("set", "-g", "default-command", "zsh -f")
-      -- TPM loads plugins in the background right after startup
+      -- vim-tmux-navigator's script binds Ctrl-h/j/k/l just after startup
       wait_for(
         function() return tmux("list-keys", "-T", "root"):find("select-pane -L", 1, true) ~= nil end,
         10000,
-        "TPM plugins"
+        "vim-tmux-navigator bindings"
       )
     end,
     post_case = function() pcall(tmux, "kill-server") end,
@@ -257,6 +257,28 @@ T["Ctrl-h/j/k/l are bound by vim-tmux-navigator"] = function()
       vim.tbl_filter(function(l) return l:match("%-T root%s+" .. vim.pesc(key) .. "%s") end, vim.split(root, "\n"))[1]
     H.expect.no_equality(line, nil)
     H.expect.no_equality(line:find("select-pane", 1, true), nil)
+  end
+end
+
+T["vim-tmux-navigator's tmux half runs from nvim's pinned copy, without TPM"] = function()
+  local home = vim.uv.fs_realpath(H.tmp) .. "/nav-home-" .. vim.uv.hrtime()
+  local script = home .. "/.local/share/nvim/lazy/vim-tmux-navigator/vim-tmux-navigator.tmux"
+  vim.fn.mkdir(vim.fs.dirname(script), "p")
+  vim.fn.writefile({ "#!/bin/sh", "tmux bind-key -n C-h display-message from-nvim-copy" }, script)
+  vim.uv.fs_chmod(script, tonumber("755", 8))
+  local other = "v2tmuxnav" .. vim.uv.hrtime()
+  H.sh({ "tmux", "-L", other, "-f", conf, "new-session", "-d", "-s", "t", "zsh -f" }, { env = { HOME = home } })
+  local ok, err = pcall(function()
+    wait_for(
+      function() return H.sh({ "tmux", "-L", other, "list-keys", "-T", "root" }):find("from-nvim-copy", 1, true) ~= nil end,
+      5000,
+      "C-h bound by the script in nvim's lazy dir"
+    )
+  end)
+  pcall(H.sh, { "tmux", "-L", other, "kill-server" })
+  if not ok then error(err) end
+  for _, line in ipairs(vim.fn.readfile(conf)) do
+    H.eq({ line, line:find("tpm", 1, true) or line:find("@plugin", 1, true) }, { line, nil })
   end
 end
 

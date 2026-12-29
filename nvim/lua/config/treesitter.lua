@@ -54,7 +54,12 @@ function M.start(buf)
   if lang and vim.treesitter.language.add(lang) then pcall(vim.treesitter.start, buf, lang) end
 end
 
---- Used by `make bootstrap`: install all parsers and wait for them.
-function M.install_sync() require("nvim-treesitter").install(M.parsers):wait(600000) end
+--- Used by `make bootstrap`: install missing parsers, move any at an old
+--- revision to the one nvim-treesitter pins, and wait for both.
+function M.install_sync()
+  local ts = require("nvim-treesitter")
+  ts.install(M.parsers):wait(600000)
+  ts.update(M.parsers):wait(600000)
+end
 
 return M

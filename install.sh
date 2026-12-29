@@ -5,6 +5,7 @@
 #   ~/.zshrc        gets a `source` line for bin/nv.zsh and `alias nvim=nv` (appended once)
 #   ~/.local/bin/dev-tmux -> bin/dev-tmux, and ~/.zshrc puts ~/.local/bin on PATH (appended once)
 #   ~/Library/Fonts gets JetBrainsMono Nerd Font Mono if missing
+#   Homebrew packages in deps.lock get `brew pin` (BREW=<path> replaces brew; tests use a fake)
 #
 # Anything replaced is moved to ~/.domingo_settings-backup-<timestamp>/, and a
 # restore.sh is written there that puts the previous files/links back.
@@ -92,6 +93,32 @@ for f in "$REPO"/fonts/*.ttf; do
     cp "$f" "$HOME/Library/Fonts/" && echo "copy $name"
   fi
 done
+
+echo "Homebrew pins (deps.lock)"
+BREW="${BREW:-brew}"
+if ! command -v "$BREW" >/dev/null 2>&1; then
+  echo "skip Homebrew pins (no brew on PATH)"
+else
+  pinned="$("$BREW" list --pinned)"
+  while read -r kind name version _; do
+    [ "$kind" = brew ] || continue
+    installed="$("$BREW" list --versions "$name" 2>/dev/null || true)"
+    installed="${installed#"$name" }"
+    if [ -z "$installed" ]; then
+      echo "skip $name (not installed: brew install $name)"
+      continue
+    fi
+    if grep -qxF "$name" <<<"$pinned"; then
+      echo "ok   $name $installed pinned"
+    else
+      "$BREW" pin "$name"
+      echo "pin  $name $installed"
+    fi
+    if [ "$installed" != "$version" ]; then
+      echo "warn $name is $installed, deps.lock says $version (see Updating dependencies in TESTING.md)"
+    fi
+  done <"$REPO/deps.lock"
+fi
 
 echo
 echo "Done. On a new machine, next run: make bootstrap"
