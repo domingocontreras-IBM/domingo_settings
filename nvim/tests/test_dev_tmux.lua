@@ -267,6 +267,15 @@ T["outside a git repo the session is named after the folder, made safe for tmux"
   H.eq(screen("=home:"):find(prompt, 1, true), nil)
 end
 
+T["dev-tmux new outside a git repo opens nothing"] = function()
+  W.require_workmux()
+  local dir = W.base .. "/plain"
+  vim.fn.mkdir(dir, "p")
+  local res = W.try({ bin .. "/dev-tmux", "new", "t1" }, { cwd = dir })
+  H.eq(W.sessions(), { "home" })
+  H.eq({ res.code, vim.trim(res.stderr) }, { 1, "dev-tmux: new needs a git repo" })
+end
+
 T["the layout's nv leaves you in the new session when the repo's nvim is in another one"] = function()
   local repo = W.git_repo("busy")
   W.attach("home")

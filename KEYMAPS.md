@@ -195,7 +195,7 @@ Write a prompt in nvim and paste it into Kiro CLI, with Kiro's chat still visibl
 `nv` works like `nvim`, but keeps one nvim per git checkout. `nvim` is an alias for `nv`, so `nvim .` behaves the same way:
 
 - `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running, even in another tmux session (the terminal switches there).
-- Run from a pane you aren't looking at, such as the layout `dev-tmux` opens, `nv` doesn't move you. It prints which tmux session has that nvim.
+- Run from a pane you aren't looking at (another pane or window, or a session no terminal shows, like the pane `dev-tmux` types `nv` into), `nv` still opens the files but doesn't move you. It prints which tmux session has that nvim.
 - `nv path/to/file` opens the file in that nvim and jumps to its pane. The checkout is the folder you run `nv` in, not the file's.
 - Each git worktree is its own checkout, so it gets its own nvim.
 - Outside a git repo, there's one nvim per tmux session. Outside tmux, `nv` is plain `nvim`.
@@ -214,7 +214,7 @@ Write a prompt in nvim and paste it into Kiro CLI, with Kiro's chat still visibl
 - Clean up with `workmux remove <task>` (or `workmux merge <task>`). It refuses while there are uncommitted changes and asks before deleting commits that aren't merged. `workmux close <task>` and `workmux open -c <task>` pause and resume a worktree's session (`-c` picks Kiro's conversation back up).
 - Status: `Ctrl-s a` shows each worktree's Kiro as working (🤖) or done (✅), after its first prompt. Kiro has no hook for "waiting for you", so a Kiro waiting on a permission question still shows working.
 - Without workmux installed, `dev-tmux` goes back to the existing session as before.
-- `dev-tmux ~/Github/foo` does the same for another folder. Outside a git repo, the session is named after the folder, and running it again goes back to that session without asking.
+- `dev-tmux ~/Github/foo` does the same for another folder. Outside a git repo, the session is named after the folder, and running it again goes back to that session without asking. `dev-tmux new` needs a git repo.
 - Session names keep letters, digits, `-` and `_`. Anything else becomes `_`, so `my.repo` becomes `my_repo`. Task names may only use letters, digits, `-` and `_`.
 - Each pane is a normal shell with the command typed in, so quitting Kiro or nvim leaves a shell there. `nv file` in the bottom pane opens the file in the top-right nvim.
 

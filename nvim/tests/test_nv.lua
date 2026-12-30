@@ -134,6 +134,8 @@ T["second nv in the same checkout opens the file in the same nvim and focuses it
   local sock = wait_for_nvims(1)[1]
   local nvim_pane = remote_expr(sock, "get(g:, 'nv_tmux_pane', '')")
   H.neq(nvim_pane, "")
+  vim.system({ "tmux", "-L", server, "-C", "attach", "-t", "=demo" }, { stdin = true })
+  wait_for(function() return vim.trim(tmux("list-clients", "-F", "#{client_session}")) == "demo" end, 5000, "client")
 
   tmux(
     unpack(vim.list_extend({ "new-window", "-t", "demo" }, vim.list_extend(env(), { nv_cmd(repo .. "/sub", "b.txt") })))
@@ -205,7 +207,38 @@ T["nv in a pane nobody is looking at opens the file but leaves the client where 
     "nv's note"
   )
   H.eq(client(), "B")
+
+  args = vim.list_extend({ "new-window", "-d", "-P", "-F", "#{pane_id}", "-t", "=B:" }, env())
+  local background = vim.trim(tmux(unpack(vim.list_extend(args, { nv_cmd(repo, "a.txt") }))))
+  wait_for(function() return remote_expr(sock, "expand('%:t')") == "a.txt" end, 10000, "a.txt in A's nvim")
+  wait_for(
+    function() return tmux("capture-pane", "-p", "-t", background):find("nvim is in tmux session A", 1, true) end,
+    5000,
+    "nv's note from a background window"
+  )
+  H.eq(client(), "B")
   H.eq(#sockets(), 1)
+end
+
+T["nv in a session no terminal shows doesn't change another session's window"] = function()
+  local repo = git_repo("demo")
+  session("A", nv_cmd(repo, "a.txt"))
+  local sock = wait_for_nvims(1)[1]
+  tmux(unpack(vim.list_extend({ "new-window", "-t", "=A:" }, vim.list_extend(env(), { "zsh -f" }))))
+  vim.system({ "tmux", "-L", server, "-C", "attach", "-t", "=A" }, { stdin = true })
+  local function client() return vim.trim(tmux("list-clients", "-F", "#{client_session}")) end
+  wait_for(function() return client() == "A" end, 5000, "client on A")
+  local function window() return vim.trim(tmux("display-message", "-p", "-t", "=A:", "#{window_index}")) end
+  local shown = window()
+
+  session("B", nv_cmd(repo, "sub/b.txt"))
+  wait_for(function() return remote_expr(sock, "expand('%:t')") == "b.txt" end, 10000, "b.txt in A's nvim")
+  wait_for(
+    function() return tmux("capture-pane", "-p", "-t", "=B:"):find("nvim is in tmux session A", 1, true) end,
+    5000,
+    "nv's note"
+  )
+  H.eq({ client(), window() }, { "A", shown })
 end
 
 T["long, similar repo names don't share an nvim"] = function()

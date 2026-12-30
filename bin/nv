@@ -46,11 +46,11 @@ if [[ -S $sock ]] && nvim --headless --server "$sock" --remote-expr 1 >/dev/null
     read -r active attached <<<"$(tmux display-message -p -t "$TMUX_PANE" \
       '#{&&:#{pane_active},#{window_active}} #{session_attached}' 2>/dev/null)"
   fi
-  if (( active != 1 )); then
+  if (( active != 1 || attached < 1 )); then
     print -ru2 -- "nv: this checkout's nvim is in tmux session $(tmux display-message -p -t "$pane" '#S' 2>/dev/null)"
     exit 0
   fi
-  (( attached > 0 )) && tmux switch-client -t "$pane" 2>/dev/null
+  tmux switch-client -t "$pane" 2>/dev/null
   tmux select-window -t "$pane" 2>/dev/null
   tmux select-pane -t "$pane" 2>/dev/null
   exit 0

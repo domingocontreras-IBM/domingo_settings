@@ -63,6 +63,10 @@ if [[ $common == */.git ]]; then
 else
   main=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { main=$dir; in_git=0; }
 fi
+if (( new && ! in_git )); then
+  print -ru2 -- "dev-tmux: new needs a git repo"
+  exit 1
+fi
 name=${${main:t}//[^A-Za-z0-9_-]/_}
 [[ -n $name ]] || name=dev
 
