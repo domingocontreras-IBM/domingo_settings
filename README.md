@@ -28,7 +28,7 @@ Then:
 
 ## `nv`
 
-`nv` is a small zsh script (`bin/nv`, linked into `~/.local/bin`) that keeps one nvim per git checkout. The first `nv` starts nvim. After that, `nv file.py` from any pane opens the file in that same nvim and jumps to its pane, even from another tmux session. This means two nvims never autosave over each other's edits, and git worktrees each get their own. `nvim` is an alias for `nv`. Outside tmux, `nv` is plain nvim, and `command nvim` always starts a separate one. See [KEYMAPS.md](KEYMAPS.md#opening-files-nv).
+`nv` is a small zsh script (`bin/nv`, linked into `~/.local/bin`) that keeps one nvim per git checkout. The first `nv` starts nvim. After that, `nv file.py` opens the file in that same nvim, and from the pane you're working in it also jumps there, even into another tmux session. This means two nvims never autosave over each other's edits, and git worktrees each get their own. `nvim` is an alias for `nv`. Outside tmux, `nv` is plain nvim, and `command nvim` always starts a separate one. See [KEYMAPS.md](KEYMAPS.md#opening-files-nv).
 
 ## `dev-tmux`
 
