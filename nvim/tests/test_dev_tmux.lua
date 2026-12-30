@@ -258,6 +258,25 @@ T["outside a git repo the session is named after the folder, made safe for tmux"
   W.wait_for_layout("plain_folder_v2")
   H.eq(W.clients(), { "plain_folder_v2" })
   H.eq(panes("plain_folder_v2")[3].path, dir)
+
+  local client = vim.trim(tmux("list-clients", "-F", "#{client_name}"))
+  tmux("switch-client", "-c", client, "-t", "=home")
+  wait_for(function() return vim.deep_equal(W.clients(), { "home" }) end, 5000, "back on home")
+  H.eq(dev_tmux_inside(dir), "0") -- no worktree question outside git
+  wait_for(function() return vim.deep_equal(W.clients(), { "plain_folder_v2" }) end, 5000, "client on plain_folder_v2")
+  H.eq(screen("=home:"):find(prompt, 1, true), nil)
+end
+
+T["the layout's nv leaves you in the new session when the repo's nvim is in another one"] = function()
+  local repo = W.git_repo("busy")
+  W.attach("home")
+  tmux("send-keys", "-t", "=home:", "cd " .. vim.fn.shellescape(repo) .. " && nv", "Enter")
+  wait_for(function() return W.remote_expr("busy", "1") == "1" end, 20000, "nvim in home")
+  tmux("new-window", "-t", "=home:")
+  H.eq(dev_tmux_inside(repo), "0")
+  local nv = W.wait_for_layout("busy")[2]
+  wait_for(function() return screen(nv.id):find("nvim is in tmux session home", 1, true) end, 10000, "nv's note")
+  H.eq(W.clients(), { "busy" })
 end
 
 T["a # in the folder path is not read as a tmux format"] = function()
@@ -303,6 +322,7 @@ T["nv in the bottom pane opens files in the top-right nvim"] = function()
   dev_tmux_inside(repo)
   local _, nv, shell = unpack(W.wait_for_layout("editor"))
   H.eq(W.remote_expr("editor", "get(g:, 'nv_tmux_pane', '')"), nv.id)
+  tmux("select-pane", "-t", shell.id)
   tmux("send-keys", "-t", shell.id, "nv b.txt", "Enter")
   wait_for(function() return W.remote_expr("editor", "expand('%:t')") == "b.txt" end, 10000, "b.txt in nv's nvim")
   wait_for(function() return panes("editor")[2].active end, 5000, "focus on the nv pane")

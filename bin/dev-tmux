@@ -56,11 +56,12 @@ fi
 dir=${dir:A}
 
 # Inside a worktree, work on the main checkout.
+in_git=1
 common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=
 if [[ $common == */.git ]]; then
   main=${common:h}
 else
-  main=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || main=$dir
+  main=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { main=$dir; in_git=0; }
 fi
 name=${${main:t}//[^A-Za-z0-9_-]/_}
 [[ -n $name ]] || name=dev
@@ -91,6 +92,7 @@ if ! tmux has-session -t "=$name" 2>/dev/null; then
   open_layout
   (( new )) || go_main
 elif (( ! new )); then
+  (( in_git )) || go_main
   if (( ! $+commands[workmux] )); then
     print -ru2 -- "dev-tmux: workmux isn't installed (run ./install.sh); attaching"
     go_main

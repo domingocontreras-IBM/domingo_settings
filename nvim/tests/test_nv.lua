@@ -187,6 +187,27 @@ T["nv in another session switches the client to the checkout's nvim"] = function
   H.eq(#sockets(), 1)
 end
 
+T["nv in a pane nobody is looking at opens the file but leaves the client where it is"] = function()
+  local repo = git_repo("demo")
+  session("A", nv_cmd(repo, "a.txt"))
+  local sock = wait_for_nvims(1)[1]
+  session("B", "zsh -f")
+  vim.system({ "tmux", "-L", server, "-C", "attach", "-t", "=B" }, { stdin = true })
+  local function client() return vim.trim(tmux("list-clients", "-F", "#{client_session}")) end
+  wait_for(function() return client() == "B" end, 5000, "client on B")
+
+  local args = vim.list_extend({ "split-window", "-d", "-P", "-F", "#{pane_id}", "-t", "=B:" }, env())
+  local hidden = vim.trim(tmux(unpack(vim.list_extend(args, { nv_cmd(repo, "sub/b.txt") }))))
+  wait_for(function() return remote_expr(sock, "expand('%:t')") == "b.txt" end, 10000, "b.txt in A's nvim")
+  wait_for(
+    function() return tmux("capture-pane", "-p", "-t", hidden):find("nvim is in tmux session A", 1, true) end,
+    5000,
+    "nv's note"
+  )
+  H.eq(client(), "B")
+  H.eq(#sockets(), 1)
+end
+
 T["long, similar repo names don't share an nvim"] = function()
   local prefix = "a-very-long-repository-name-that-"
   local one, two = git_repo(prefix .. "one"), git_repo(prefix .. "two")
