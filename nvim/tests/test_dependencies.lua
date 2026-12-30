@@ -48,14 +48,59 @@ end
 T["every deps.lock line is a known kind with all its fields"] = function()
   local bad = {}
   for _, e in ipairs(lock) do
-    if L.kinds[e.kind] ~= #e.fields then
+    local ok = L.kinds[e.kind] == #e.fields
+    if ok and e.kind == "bin" then
+      ok = vim.startswith(e.url, "https://") and e.sha256:match("^" .. string.rep("%x", 64) .. "$") ~= nil
+    end
+    if not ok then
       table.insert(
         bad,
-        ("deps.lock line %d: %q is not `brew <formula> <version>`"):format(e.line, table.concat(e.fields, " "))
+        ("deps.lock line %d: %q is not `brew <formula> <version>` or `bin <name> <version> <https-url> <sha256>`"):format(
+          e.line,
+          table.concat(e.fields, " ")
+        )
       )
     end
   end
   H.eq(bad, {})
+end
+
+T["release binaries are installed at their deps.lock versions"] = function()
+  H.eq(L.bin_problems(lock, vim.env.HOME), {})
+end
+
+T["release binary drift messages name the binary, the versions, and the fix"] = function()
+  local e = { kind = "bin", name = "workmux", version = "0.1.290" }
+  local function fake_home(version, link_to)
+    local home = string.format("%s/drift-home-%d", H.tmp, vim.uv.hrtime())
+    local dir = L.bin_dir(home, e)
+    vim.fn.mkdir(dir, "p")
+    vim.fn.mkdir(home .. "/.local/bin", "p")
+    vim.fn.writefile({ "#!/bin/sh", "echo 'workmux " .. version .. "'" }, dir .. "/workmux")
+    vim.uv.fs_chmod(dir .. "/workmux", tonumber("755", 8))
+    if link_to then vim.uv.fs_symlink(link_to(home, dir), home .. "/.local/bin/workmux") end
+    return home
+  end
+  H.eq(L.bin_problems({ e }, fake_home("0.1.290")), { "workmux: not installed. Run ./install.sh." })
+
+  local other
+  local wrong_link = fake_home("0.1.290", function(home)
+    other = home .. "/elsewhere/workmux"
+    vim.fn.mkdir(vim.fs.dirname(other), "p")
+    vim.fn.writefile({ "#!/bin/sh" }, other)
+    return other
+  end)
+  H.eq(L.bin_problems({ e }, wrong_link), {
+    ("workmux: ~/.local/bin/workmux points to %s, not workmux-0.1.290. Run ./install.sh."):format(
+      vim.uv.fs_realpath(other)
+    ),
+  })
+
+  local updated = fake_home("0.2.0", function(_, dir) return dir .. "/workmux" end)
+  H.eq(L.bin_problems({ e }, updated), {
+    'workmux: --version says "workmux 0.2.0", deps.lock has 0.1.290. Run ./install.sh, and don\'t use workmux update.',
+  })
+  H.eq(L.bin_problems({ e }, fake_home("0.1.290", function(_, dir) return dir .. "/workmux" end)), {})
 end
 
 T["Homebrew packages are at their deps.lock versions and pinned"] = function()

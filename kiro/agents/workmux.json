@@ -1,0 +1,44 @@
+{
+  "name": "workmux",
+  "description": "Kiro's default tools and MCP servers, plus hooks that report working and done to workmux",
+  "tools": ["*"],
+  "includeMcpJson": true,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": ["./**"],
+        "effect": "allow"
+      }
+    ]
+  },
+  "hooks": [
+    {
+      "name": "workmux-register",
+      "trigger": "agentSpawn",
+      "action": {
+        "type": "command",
+        "command": "workmux register-agent"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "workmux-working",
+      "trigger": "userPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "workmux set-window-status working"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "workmux-done",
+      "trigger": "stop",
+      "action": {
+        "type": "command",
+        "command": "workmux set-window-status done"
+      },
+      "timeout": 10
+    }
+  ]
+}

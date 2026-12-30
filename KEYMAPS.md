@@ -192,11 +192,13 @@ Write a prompt in nvim and paste it into Kiro CLI, with Kiro's chat still visibl
 
 ## Opening files: `nv`
 
-`nv` works like `nvim`, but keeps one nvim per tmux session. `nvim` is an alias for `nv`, so `nvim .` behaves the same way:
+`nv` works like `nvim`, but keeps one nvim per git checkout. `nvim` is an alias for `nv`, so `nvim .` behaves the same way:
 
-- `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running.
-- `nv path/to/file` opens the file in that nvim and jumps to its pane, from any pane or window in the session.
-- Outside tmux, `nv` is plain `nvim`.
+- `nv` or `nv .` starts nvim the first time. Later calls jump to the pane where it's running, even in another tmux session (the terminal switches there).
+- Run from a pane you aren't looking at (another pane or window, or a session no terminal shows, like the pane `dev-tmux` types `nv` into), `nv` still opens the files but doesn't move you. It prints which tmux session has that nvim.
+- `nv path/to/file` opens the file in that nvim and jumps to its pane. The checkout is the folder you run `nv` in, not the file's.
+- Each git worktree is its own checkout, so it gets its own nvim.
+- Outside a git repo, there's one nvim per tmux session. Outside tmux, `nv` is plain `nvim`.
 - For a separate, independent nvim, run `command nvim`.
 
 ## Opening a repo: `dev-tmux`
@@ -204,10 +206,16 @@ Write a prompt in nvim and paste it into Kiro CLI, with Kiro's chat still visibl
 `dev-tmux` opens the usual layout for the repo you're in, in a tmux session named after the repo:
 
 - Kiro CLI on the left half, `nv` top right, and a shell bottom right for tests, commands, and commits. Focus starts on Kiro.
-- Run it again, from inside or outside tmux, to go back to that session. It never makes a second one.
 - Inside tmux it switches to the session. Outside tmux it attaches. It never starts tmux inside tmux.
-- `dev-tmux ~/Github/foo` does the same for another folder. Outside a git repo, the session is named after the folder.
-- Session names keep letters, digits, `-` and `_`. Anything else becomes `_`, so `my.repo` becomes `my_repo`.
+- When the repo's session already exists, it asks: press Enter for a new worktree (then type a task name), or `a` to go back to that session.
+- `dev-tmux new <task>` skips the question, and reopens that task's worktree if it exists.
+- A new worktree lives in `~/worktrees/<repo>/<task>` on branch `<task>`, in tmux session `wm-<task>`, with the same layout. Its Kiro is a fresh conversation (answer "Trust this workspace?" once), and it has its own nvim. `.env*` files are copied from the repo, and `uv sync` runs when there's a `pyproject.toml`.
+- Inside a worktree, `dev-tmux` works on the main checkout: its question and `a` go to the repo's session.
+- Clean up with `workmux remove <task>` (or `workmux merge <task>`). It refuses while there are uncommitted changes and asks before deleting commits that aren't merged. `workmux close <task>` and `workmux open -c <task>` pause and resume a worktree's session (`-c` picks Kiro's conversation back up).
+- Status: `Ctrl-s a` shows each worktree's Kiro as working (🤖) or done (✅), after its first prompt. Kiro has no hook for "waiting for you", so a Kiro waiting on a permission question still shows working.
+- Without workmux installed, `dev-tmux` goes back to the existing session as before.
+- `dev-tmux ~/Github/foo` does the same for another folder. Outside a git repo, the session is named after the folder, and running it again goes back to that session without asking. `dev-tmux new` needs a git repo.
+- Session names keep letters, digits, `-` and `_`. Anything else becomes `_`, so `my.repo` becomes `my_repo`. Task names may only use letters, digits, `-` and `_`.
 - Each pane is a normal shell with the command typed in, so quitting Kiro or nvim leaves a shell there. `nv file` in the bottom pane opens the file in the top-right nvim.
 
 ## tmux (prefix is Ctrl-s)
@@ -226,6 +234,7 @@ Press `Ctrl-s`, let go, then the key.
 | `u` | prefix | Copy mode, scrolled up half a page |
 | `C-u` | prefix | Same as `u`, with Ctrl still held |
 | `r` | prefix | Reload tmux config |
+| `a` | prefix | Agents dashboard (workmux): which Kiro is working or done |
 | `d` | prefix | Detach (`tmux attach` to come back) |
 
 In copy mode (`Ctrl-s u`, `Ctrl-s [`, or scroll up with the mouse):

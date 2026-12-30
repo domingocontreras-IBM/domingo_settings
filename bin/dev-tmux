@@ -1,35 +1,78 @@
 #!/bin/zsh -f
-# dev-tmux: open this repo's tmux session with the usual layout, or go back to it.
+# dev-tmux: open this repo's tmux session with the usual layout, or a new worktree.
 #
-#   dev-tmux        for the current folder
-#   dev-tmux dir    for another folder
+#   dev-tmux            for the current folder
+#   dev-tmux dir        for another folder
+#   dev-tmux new task   a new worktree session (made by workmux) for that task
 #
-# Kiro CLI on the left half, nv top right, a shell bottom right.
-setopt err_exit no_unset pipe_fail
+# Kiro CLI on the left half, nv top right, a shell bottom right. When the
+# repo's session already exists, it asks: a new worktree, or attach.
+setopt err_exit no_unset pipe_fail extended_glob
 
-usage="usage: dev-tmux [dir]"
+usage="usage: dev-tmux [dir]
+       dev-tmux new <task>"
 if [[ ${1-} == (-h|--help) ]]; then
   print -r -- "$usage"
   exit 0
 fi
-if (( $# > 1 )) || [[ ${1-} == -* ]]; then
+
+new=0 task=
+if [[ ${1-} == new ]]; then
+  if (( $# != 2 )); then
+    print -ru2 -- "$usage"
+    exit 2
+  fi
+  new=1 task=$2
+elif (( $# > 1 )) || [[ ${1-} == -* ]]; then
   print -ru2 -- "$usage"
   exit 2
 fi
 
-dir=${1:-$PWD}
+check_task() {
+  if [[ -z $task ]]; then
+    print -ru2 -- "dev-tmux: no task name"
+    exit 1
+  fi
+  if [[ $task != [A-Za-z0-9][A-Za-z0-9_-]# ]]; then
+    print -ru2 -- "dev-tmux: task names use letters, digits, - and _"
+    exit 2
+  fi
+}
+
+if (( new )); then
+  check_task
+  if (( ! $+commands[workmux] )); then
+    print -ru2 -- "dev-tmux: workmux isn't installed (run ./install.sh)"
+    exit 1
+  fi
+  dir=$PWD
+else
+  dir=${1:-$PWD}
+fi
 if [[ ! -d $dir ]]; then
   print -ru2 -- "dev-tmux: not a directory: $dir"
   exit 1
 fi
 dir=${dir:A}
-root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=$dir
-name=${${root:t}//[^A-Za-z0-9_-]/_}
+
+# Inside a worktree, work on the main checkout.
+in_git=1
+common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=
+if [[ $common == */.git ]]; then
+  main=${common:h}
+else
+  main=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { main=$dir; in_git=0; }
+fi
+if (( new && ! in_git )); then
+  print -ru2 -- "dev-tmux: new needs a git repo"
+  exit 1
+fi
+name=${${main:t}//[^A-Za-z0-9_-]/_}
 [[ -n $name ]] || name=dev
 
-if ! tmux has-session -t "=$name" 2>/dev/null; then
-  cwd=${root//\#/##}
-  size=(-x - -y -)
+open_layout() {
+  local cwd=${main//\#/##} kiro editor
+  local -a size=(-x - -y -) client
   if [[ -n ${TMUX-} ]]; then
     client=($(tmux display-message -p '#{client_width} #{client_height}' 2>/dev/null || true))
     if (( ${#client} == 2 )); then size=(-x $client[1] -y $client[2]); fi
@@ -40,9 +83,56 @@ if ! tmux has-session -t "=$name" 2>/dev/null; then
   tmux send-keys -t "$kiro" kiro-cli Enter
   tmux send-keys -t "$editor" nv Enter
   tmux select-pane -t "$kiro"
+}
+
+go_main() {
+  if [[ -n ${TMUX-} ]]; then
+    exec tmux switch-client -t "=$name"
+  fi
+  exec tmux attach-session -t "=$name"
+}
+
+if ! tmux has-session -t "=$name" 2>/dev/null; then
+  open_layout
+  (( new )) || go_main
+elif (( ! new )); then
+  (( in_git )) || go_main
+  if (( ! $+commands[workmux] )); then
+    print -ru2 -- "dev-tmux: workmux isn't installed (run ./install.sh); attaching"
+    go_main
+  fi
+  print -r -- "$name already has a tmux session."
+  print -rn -- "New worktree (n) or attach (a)? [n] "
+  read -r choice || choice=
+  case $choice in
+    a) go_main ;;
+    ('' | n)
+      print -rn -- "Task name: "
+      read -r task || task=
+      check_task
+      ;;
+    *)
+      print -ru2 -- "dev-tmux: answer n or a"
+      exit 2
+      ;;
+  esac
 fi
 
+cd -- "$main"
 if [[ -n ${TMUX-} ]]; then
-  exec tmux switch-client -t "=$name"
+  exec workmux add -o "$task" </dev/null
 fi
-exec tmux attach-session -t "=$name"
+workmux add -o -b "$task" </dev/null
+wpath=$(workmux path "$task")
+session=
+for line in "${(@f)$(tmux list-sessions -F $'#{session_path}\t#{session_name}')}"; do
+  if [[ ${${line%%$'\t'*}:A} == "${wpath:A}" ]]; then
+    session=${line#*$'\t'}
+    break
+  fi
+done
+if [[ -z $session ]]; then
+  print -ru2 -- "dev-tmux: workmux made no tmux session for $wpath"
+  exit 1
+fi
+exec tmux attach-session -t "=$session"

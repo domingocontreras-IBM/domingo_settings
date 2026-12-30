@@ -27,7 +27,7 @@ lint:
 	$(STYLUA) --check --config-path nvim/.stylua.toml nvim
 	$(NVIM) --headless --noplugin -u NONE -l $(TESTS)/syntax_check.lua
 	bash -n install.sh
-	zsh -n bin/nv.zsh
+	zsh -n bin/nv
 	zsh -n bin/dev-tmux
 
 ## Run the full test suite. Run one file with: make test FILE=nvim/tests/test_options.lua

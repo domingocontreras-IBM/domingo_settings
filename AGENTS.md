@@ -14,13 +14,15 @@ WORKFLOW.md          how agent-run changes go from plan to merged PR
 README.md            short intro and setup steps
 KEYMAPS.md           every key; nvim/tests/test_keymaps.lua checks it against the real mappings
 DEPENDENCIES.md      Homebrew packages and how every version is pinned; nvim/tests/test_dependencies.lua checks them
-deps.lock            exact Homebrew versions; install.sh brew-pins them
+deps.lock            exact Homebrew and release-binary versions; install.sh brew-pins the first and installs the second
 TESTING.md           how the suite works, what each test file covers, the manual checklist
 IDEAS.md             possible future work, with a short pitch for each
 Makefile             make lint / make test / make check / make bootstrap / make lock
 install.sh           links configs into $HOME, idempotent, backs up what it replaces
-bin/nv.zsh           nv: one nvim per tmux session (sourced from ~/.zshrc)
-bin/dev-tmux         dev-tmux: Kiro / nv / shell layout for a repo (linked into ~/.local/bin)
+bin/nv               nv: one nvim per git checkout (linked into ~/.local/bin)
+bin/dev-tmux         dev-tmux: Kiro / nv / shell layout for a repo, and new worktree sessions (linked into ~/.local/bin)
+workmux/config.yaml  workmux settings (linked to ~/.config/workmux/config.yaml)
+kiro/agents/workmux.json  Kiro agent whose hooks report status to workmux (linked into ~/.kiro/agents)
 codebook/            codebook.example.toml is committed; codebook.toml is the personal, gitignored word list
 fonts/               JetBrainsMono Nerd Font Mono and its license (OFL.txt)
 iterm/               Breadog color preset, the source of the palette
@@ -49,9 +51,10 @@ nvim/
 | A plugin | Pin it with `version = "^<major>"` when it has release tags, update `nvim/lazy-lock.json`, and keep `test_plugins.lua` passing. Prefer actively maintained plugins. |
 | A language server, linter, or formatter | `nvim/lua/config/tools.lua` (installed by Mason, not Homebrew), and its exact version in `nvim/mason-lock.json`. |
 | A Homebrew dependency | `deps.lock`, `DEPENDENCIES.md`, the `brew install` line in `README.md`, and the explanation list (`test_dependencies.lua` checks they agree). |
-| A dependency's version (adding one, updating one, or finding one that floats) | Record the exact version in its lock (`deps.lock`, `nvim/mason-lock.json`, `nvim/lazy-lock.json`, or a commit SHA in `.github/workflows/`), follow "Updating dependencies" in `TESTING.md`, and add a drift test if nothing checks it yet. |
-| `bin/nv.zsh` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
+| A dependency's version (adding one, updating one, or finding one that floats) | Record the exact version in its lock (`deps.lock` `brew` or `bin` lines, `nvim/mason-lock.json`, `nvim/lazy-lock.json`, or a commit SHA in `.github/workflows/`), follow "Updating dependencies" in `TESTING.md`, and add a drift test if nothing checks it yet. |
+| `bin/nv` | `test_nv.lua`, and the `nv` sections in `README.md` and `KEYMAPS.md`. |
 | `bin/dev-tmux` | `test_dev_tmux.lua`, and the `dev-tmux` sections in `README.md` and `KEYMAPS.md`. |
+| `workmux/config.yaml` or `kiro/agents/workmux.json` | `test_workmux.lua`, and the `dev-tmux` sections in `README.md` and `KEYMAPS.md`. Keep the agent's hooks an array: Kiro rewrites the object form in place, through the link. |
 | `tmux/.tmux.conf` | `test_tmux.lua` and the tmux section of `KEYMAPS.md`. |
 | `install.sh` | Keep it safe to re-run: check before appending, back up before replacing. Tests run it with a fake `brew`. |
 | A file or folder in the layout above | This file. |
@@ -73,6 +76,7 @@ Changes run by agents (plan, implement, review, merge) follow [WORKFLOW.md](WORK
 - Never print environment variables (`env`, `printenv`). `~/.zshenv` holds secrets.
 - Every tmux call in a test or experiment goes to a private server, addressed by socket path or a unique `-L` name. Never `-L default`, which is the owner's real server.
 - Start fake programs by absolute path. A bare `kiro-cli` runs the real Kiro.
+- Never run `workmux setup`, `workmux update`, or workmux against the real HOME: tests point HOME and the XDG dirs at a temp folder, as in test_workmux.lua.
 - Never press Enter in tmux copy mode without a selection: it empties the clipboard. Tests use a fake `pbcopy`.
 - Only the main session merges. Agents never force-push or run `install.sh` against the real `$HOME`.
 - Never run a Homebrew command that changes state on the owner's machine (`install`, `upgrade`, `pin`, `unpin`, `cleanup`, `uninstall`, `update`), even when a test message suggests one. Read-only `brew list` and `brew info` are fine. Tests run install.sh with a fake `brew` (`BREW=`), as in test_install.lua.
